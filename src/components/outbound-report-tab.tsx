@@ -20,9 +20,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip as RTooltip,
-  BarChart,
-  Bar,
-  Cell,
 } from "recharts";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -167,14 +164,18 @@ export function OutboundReportTab({ serviceId }: { serviceId: string }) {
           />
           <ProgressMetric
             icon={<Wallet size={13} />}
-            label={nps ? "Стоимость анкеты" : "Стоимость лида"}
-            value={`${report.campaign.costPerLead.toLocaleString("ru-RU")} ₽`}
+            label={nps ? "Минут из пакета" : "Стоимость лида"}
+            value={
+              nps
+                ? `${nps.usedMinutes.toLocaleString("ru-RU")} / ${nps.packageMinutes.toLocaleString("ru-RU")}`
+                : `${report.campaign.costPerLead.toLocaleString("ru-RU")} ₽`
+            }
             tone="navy"
           />
           <ProgressMetric
             icon={<TrendingUp size={13} />}
-            label={nps ? "NPS" : "ROI"}
-            value={nps ? signed(nps.score) : `${report.campaign.roi}%`}
+            label={nps ? "Средний разговор" : "ROI"}
+            value={nps ? report.quality.avgTalkTime : `${report.campaign.roi}%`}
             tone="emerald"
           />
         </div>
@@ -542,106 +543,58 @@ function weeksLabel(n: number) {
   return `${n} ${word}`;
 }
 
-const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 const pctOf = (part: number, total: number) => Math.round((part / total) * 100);
 
-// Опрос NPS: индекс, группы оценок, распределение 0–10 и стоимость минут.
+// Опрос NPS: качество разговоров и расход пакета минут.
 function NpsCard({ report }: { report: OutboundReport }) {
   const n = report.nps!;
-  const pP = pctOf(n.promoters, n.responses);
-  const pN = pctOf(n.passives, n.responses);
-  const pD = pctOf(n.detractors, n.responses);
-  const data = n.distribution.map((count, score) => ({ score: String(score), count }));
-  const color = (score: number) => (score >= 9 ? "#10B981" : score >= 7 ? "#F59E0B" : "#F43F5E");
+  const usedPct = pctOf(n.usedMinutes, n.packageMinutes);
   return (
     <Card className="p-5">
       <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-navy/55">
-        <Smile size={13} /> Индекс лояльности NPS
+        <Smile size={13} /> Качество опроса
       </p>
-      <div className="mt-2 flex flex-wrap items-baseline gap-3">
-        <span className="text-4xl font-semibold tabular-nums text-navy">{signed(n.score)}</span>
-        {n.prevScore !== undefined && (
-          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-            {signed(n.score - n.prevScore)} к прошлой волне ({signed(n.prevScore)})
+      <div className="mt-3 space-y-3">
+        <QualityRow
+          label="Среднее время разговора"
+          value={report.quality.avgTalkTime}
+          hint="включая отказы от опроса"
+        />
+        <QualityRow
+          label="Время на пройденный опрос"
+          value={report.quality.timeToResult}
+          hint="оценка и причина оценки"
+        />
+        <QualityRow
+          label="Попыток на контакт"
+          value={report.funnel.attemptsPerContact.toLocaleString("ru-RU")}
+          hint="не больше 3 попыток"
+        />
+        <QualityRow
+          label="Соответствие анкете"
+          value={`${report.quality.scriptMatch}%`}
+          hint="оператор задал все вопросы опроса"
+        />
+      </div>
+
+      <div className="mt-4 rounded-card border border-copper/30 bg-copper/[0.06] p-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-copper">
+            Пакет минут в этом месяце
+          </p>
+          <span className="text-xs font-semibold tabular-nums text-copper">{usedPct}%</span>
+        </div>
+        <p className="mt-1 text-2xl font-semibold tabular-nums text-navy">
+          {n.usedMinutes.toLocaleString("ru-RU")}{" "}
+          <span className="text-sm font-normal text-navy/55">
+            из {n.packageMinutes.toLocaleString("ru-RU")} мин
           </span>
-        )}
-      </div>
-      <p className="mt-0.5 text-[11px] text-navy/55">
-        {n.responses.toLocaleString("ru-RU")} оценок · % промоутеров − % критиков
-      </p>
-
-      <div className="mt-4 flex h-3 w-full overflow-hidden rounded-full">
-        <div className="h-full bg-emerald-500" style={{ width: `${pP}%` }} />
-        <div className="h-full bg-amber-400" style={{ width: `${pN}%` }} />
-        <div className="h-full bg-rose-500" style={{ width: `${pD}%` }} />
-      </div>
-      <div className="mt-2 grid grid-cols-3 gap-2 text-[11px]">
-        <div>
-          <p className="font-medium text-emerald-700">Промоутеры 9–10</p>
-          <p className="tabular-nums text-navy/70">
-            <b className="text-navy">{pP}%</b> · {n.promoters.toLocaleString("ru-RU")}
-          </p>
-        </div>
-        <div>
-          <p className="font-medium text-amber-700">Нейтральные 7–8</p>
-          <p className="tabular-nums text-navy/70">
-            <b className="text-navy">{pN}%</b> · {n.passives.toLocaleString("ru-RU")}
-          </p>
-        </div>
-        <div>
-          <p className="font-medium text-rose-700">Критики 0–6</p>
-          <p className="tabular-nums text-navy/70">
-            <b className="text-navy">{pD}%</b> · {n.detractors.toLocaleString("ru-RU")}
-          </p>
-        </div>
-      </div>
-
-      <p className="mt-4 text-[11px] font-medium uppercase tracking-wider text-navy/55">
-        Оценки от 0 до 10
-      </p>
-      <div className="mt-1 h-32">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ left: -20, right: 4, top: 4 }}>
-            <XAxis dataKey="score" stroke="#9AA4B8" fontSize={10} />
-            <YAxis stroke="#9AA4B8" fontSize={10} />
-            <RTooltip
-              formatter={(v) => [Number(v).toLocaleString("ru-RU"), "оценок"]}
-              labelFormatter={(l) => `Оценка ${l}`}
-            />
-            <Bar dataKey="count" radius={[3, 3, 0, 0]}>
-              {data.map((d) => (
-                <Cell key={d.score} fill={color(Number(d.score))} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-
-      <div className="mt-3 rounded-card border border-copper/30 bg-copper/[0.06] p-3">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-copper">
-          Стоимость опроса
         </p>
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          <div>
-            <p className="text-[10px] text-navy/55">Минут разговора</p>
-            <p className="text-base font-semibold tabular-nums text-navy">
-              {n.talkMinutes.toLocaleString("ru-RU")}
-            </p>
-          </div>
-          <div>
-            <p className="text-[10px] text-navy/55">К оплате</p>
-            <p className="text-base font-semibold tabular-nums text-navy">{rub(n.totalCost)}</p>
-          </div>
-          <div>
-            <p className="text-[10px] text-navy/55">Одна анкета</p>
-            <p className="text-base font-semibold tabular-nums text-emerald-700">
-              {rub(n.costPerSurvey)}
-            </p>
-          </div>
+        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white">
+          <div className="h-full rounded-full bg-copper" style={{ width: `${usedPct}%` }} />
         </div>
         <p className="mt-2 text-[11px] text-navy/60">
-          Ставка {n.ratePerMinute.toLocaleString("ru-RU")} ₽ за минуту разговора, гудки и недозвоны
-          не оплачиваются. Среднее время разговора — {report.quality.avgTalkTime}.
+          Гудки и недозвоны из пакета не списываются — только минуты разговора.
         </p>
       </div>
     </Card>
@@ -689,14 +642,14 @@ function NpsThemesCard({ report }: { report: OutboundReport }) {
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       {block(
         "Почему ставят 0–6",
-        `${n.detractors.toLocaleString("ru-RU")} критиков · главная причина оценки`,
+        `${n.detractors.toLocaleString("ru-RU")} оценок 0–6 · главная причина`,
         n.detractorThemes,
         n.detractors,
         "bg-rose-400"
       )}
       {block(
         "За что ставят 9–10",
-        `${n.promoters.toLocaleString("ru-RU")} промоутеров · что нравится больше всего`,
+        `${n.promoters.toLocaleString("ru-RU")} оценок 9–10 · что нравится больше всего`,
         n.promoterThemes,
         n.promoters,
         "bg-emerald-500"

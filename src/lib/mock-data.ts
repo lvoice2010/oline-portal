@@ -273,11 +273,11 @@ export const connectedServices: ConnectedService[] = [
   {
     id: "outbound-nps",
     name: "Исходящая кампания «Опрос NPS»",
-    billingNote: "Поминутная тарификация",
+    billingNote: "Пакет минут",
     stage: "active",
     metricLabel: "Опросов пройдено",
     metricValue: "2 370",
-    usage: { label: "Минуты разговора за кампанию", used: 6020, unit: "мин", rate: 14 },
+    usage: { label: "Минуты в этом месяце", used: 3000, limit: 5000, unit: "мин" },
     extraMetrics: [
       {
         label: "Дозвон",
@@ -292,25 +292,25 @@ export const connectedServices: ConnectedService[] = [
         tooltip: "Доля дозвонившихся клиентов, которые ответили на все вопросы опроса.",
       },
       {
-        label: "NPS",
-        value: "+36",
-        tone: "ok",
-        tooltip: "Индекс лояльности: доля промоутеров (оценки 9–10) минус доля критиков (0–6). В прошлой волне был +31.",
+        label: "Средний разговор",
+        value: "1:50",
+        tone: "neutral",
+        tooltip: "Средняя длительность разговора с клиентом, включая отказы от опроса.",
       },
     ],
     submittedAt: "27.10.2026",
     connectedAt: "10.11.2026",
     manager: { name: "Юля Головина", initials: "ЮГ", phone: "+7 (495) 120-45-77", telegram: "golovina_oline", email: "y.golovina@oline.ru" },
-    tariff: "Проектный, 14 ₽ за минуту разговора",
+    tariff: "Проектный, пакет 5 000 минут в месяц",
     contract: "№ 11-04/2026 от 03.11.2026",
     volume: "база 7 800 клиентов",
     schedule: "Пн–Сб, 10:00–20:00 (мск)",
     includes: [
       "Опрос клиентов по вашей анкете: оценка 0–10 и причина оценки",
       "До 3 попыток дозвона на контакт",
-      "Оплата только за минуты разговора — гудки и недозвоны бесплатно",
+      "Пакет 5 000 минут разговора в месяц — гудки и недозвоны из пакета не списываются",
       "Запись и стенограмма всех разговоров, хранение 90 дней",
-      "Отчёт: NPS, причины оценок, критики для обратного звонка",
+      "Отчёт: итоги опроса, причины оценок, клиенты для обратного звонка",
     ],
   },
   {
@@ -2867,21 +2867,15 @@ export type OutboundReport = {
     operatorCostPerLead: number;  // стоимость целевого действия у операторской кампании
     operatorsEquivalent: number;  // сколько операторов понадобилось бы на тот же темп
   };
-  // Только для опроса NPS: оценки клиентов, минуты разговора и их стоимость
+  // Только для опроса NPS: причины оценок и расход пакета минут
   nps?: {
-    score: number;               // NPS = % промоутеров − % критиков
-    prevScore?: number;          // NPS прошлой волны опроса
     responses: number;           // опросов пройдено (= funnel.targets)
-    promoters: number;           // 9–10
-    passives: number;            // 7–8
-    detractors: number;          // 0–6
-    distribution: number[];      // число оценок 0..10 (11 значений, сумма = responses)
-    detractorThemes: { name: string; count: number }[];  // за что ставят 0–6
+    promoters: number;           // оценки 9–10
+    detractors: number;          // оценки 0–6
+    detractorThemes: { name: string; count: number }[];  // почему ставят 0–6
     promoterThemes: { name: string; count: number }[];   // за что ставят 9–10
-    talkMinutes: number;         // минут разговора за кампанию
-    ratePerMinute: number;       // ₽ за минуту разговора
-    totalCost: number;           // ₽ за кампанию (= минуты × ставка)
-    costPerSurvey: number;       // ₽ за пройденный опрос
+    packageMinutes: number;      // пакет минут в месяц
+    usedMinutes: number;         // израсходовано в этом месяце
   };
   // Итоги разговоров (в сумме = дозвонились)
   outcomes?: {
@@ -5920,18 +5914,14 @@ outboundReports["outbound-nps"] = {
     onTrack: true,
     statusNote: "успеваем в срок: 186 контактов в день, до конца волны 14 дней",
     leads: 2370,
-    costPerLead: 36,
+    costPerLead: 0,
     roi: 0,
     demoWindow: { pastDays: 28, futureDays: 14, weeks: 6 },
   },
   nps: {
-    score: 36,
-    prevScore: 31,
     responses: 2370,
     promoters: 1280,
-    passives: 660,
     detractors: 430,
-    distribution: [30, 15, 20, 35, 45, 95, 190, 270, 390, 520, 760],
     detractorThemes: [
       { name: "Сроки доставки", count: 160 },
       { name: "Не дозвониться в поддержку", count: 110 },
@@ -5944,10 +5934,8 @@ outboundReports["outbound-nps"] = {
       { name: "Удобное приложение", count: 270 },
       { name: "Качество товара", count: 170 },
     ],
-    talkMinutes: 6020,
-    ratePerMinute: 14,
-    totalCost: 84280,
-    costPerSurvey: 36,
+    packageMinutes: 5000,
+    usedMinutes: 3000,
   },
   outcomes: [
     { name: "Опрос пройден", count: 2370, pct: 70, tone: "target" },
@@ -6018,19 +6006,17 @@ outboundReports["outbound-nps"] = {
     { week: "Нед 6", attempts: null, reached: null, targets: null, forecastAttempts: 2200, forecastReached: 820, forecastTargets: 575 },
   ],
   campaignCompare: [
-    { metric: "NPS", prev: "+31", curr: "+36", delta: "+5", tone: "ok" },
     { metric: "Опрос пройден", prev: "64%", curr: "70%", delta: "+6 п.п.", tone: "ok" },
-    { metric: "Цена анкеты", prev: "41 ₽", curr: "36 ₽", delta: "−5 ₽", tone: "ok" },
   ],
   forecast: [
     { label: "Опросов к концу волны", value: "≈ 3 550", note: "при текущем темпе 85 анкет в день", tone: "ok" },
-    { label: "Стоимость волны", value: "≈ 126 000 ₽", note: "≈ 9 000 минут разговора по 14 ₽", tone: "neutral" },
+    { label: "Минут до конца месяца", value: "≈ 4 600 из 5 000", note: "пакета хватает при текущем темпе", tone: "ok" },
   ],
   insight:
-    "NPS вырос с +31 до +36: промоутеров стало больше за счёт быстрой доставки. Главная причина низких оценок — сроки доставки (160 из 430 критиков), вторая — не дозвониться в поддержку. Критиков стоит вернуть обратным звонком до конца волны.",
+    "Опрос проходят 70% дозвонившихся клиентов. Главная причина низких оценок — сроки доставки (160 из 430 оценок 0–6), вторая — не дозвониться в поддержку. Клиентов с низкими оценками стоит вернуть обратным звонком до конца волны.",
   recommendations: [
     {
-      title: "Перезвонить критикам в течение 48 часов",
+      title: "Перезвонить клиентам с оценкой 0–6 в течение 48 часов",
       body: "430 клиентов поставили 0–6. Обратный звонок с решением их вопроса — главный способ вернуть лояльность: такие клиенты чаще всего уходят в ближайший месяц.",
       effect: "удержание клиентов из группы риска",
     },
@@ -6056,11 +6042,11 @@ outboundCalls.push(
   { id: "nps-03", serviceId: "outbound-nps", uid: "1795010303.330303", date: "08.12.2026", time: "11:02:17", operator: { id: "O0634", name: "Белова Ирина" }, contactNumber: "+7 (903) 228-51-09", segment: "Купили за 30 дней", attempt: 1, status: "target", durationSec: 142, topic: "Оценка 8/10",
     ai: { clientName: "Егорова Марина", summary: "Клиент прошёл опрос и поставил 8/10. Комментарий: «в целом всё хорошо, но курьер опоздал на час».", category: "Опрос пройден", subcategory: "NPS-оценка 8/10", scriptMatch: 94 } },
   { id: "nps-04", serviceId: "outbound-nps", uid: "1795010404.330404", date: "08.12.2026", time: "11:40:51", operator: { id: "O0512", name: "Кравцова Елена" }, contactNumber: "+7 (977) 845-62-13", segment: "Не покупали 3+ месяца", attempt: 1, status: "target", durationSec: 188, topic: "Оценка 4/10",
-    ai: { clientName: "Тарасов Игорь", summary: "Клиент прошёл опрос и поставил 4/10 — критик. Комментарий: «заказ шёл неделю, в поддержку не дозвонился». Передан на обратный звонок.", category: "Опрос пройден", subcategory: "NPS-оценка 4/10", scriptMatch: 96 } },
+    ai: { clientName: "Тарасов Игорь", summary: "Клиент прошёл опрос и поставил 4/10. Комментарий: «заказ шёл неделю, в поддержку не дозвонился». Передан на обратный звонок.", category: "Опрос пройден", subcategory: "NPS-оценка 4/10", scriptMatch: 96 } },
   { id: "nps-05", serviceId: "outbound-nps", uid: "1795010505.330505", date: "08.12.2026", time: "12:15:33", operator: { id: "O0577", name: "Гусев Павел" }, contactNumber: "+7 (915) 370-09-24", segment: "Купили за 30 дней", attempt: 1, status: "target", durationSec: 118, topic: "Оценка 9/10",
     ai: { clientName: "Николаева Анна", summary: "Клиент прошёл опрос и поставил 9/10. Комментарий: «удобное приложение, всё понятно».", category: "Опрос пройден", subcategory: "NPS-оценка 9/10", scriptMatch: 96 } },
   { id: "nps-06", serviceId: "outbound-nps", uid: "1795010606.330606", date: "08.12.2026", time: "12:48:09", operator: { id: "O0634", name: "Белова Ирина" }, contactNumber: "+7 (926) 518-77-31", segment: "Обращались в поддержку", attempt: 3, status: "target", durationSec: 171, topic: "Оценка 6/10",
-    ai: { clientName: "Фёдоров Сергей", summary: "Клиент прошёл опрос и поставил 6/10 — критик. Комментарий: «цены выросли, а скидки для постоянных клиентов убрали».", category: "Опрос пройден", subcategory: "NPS-оценка 6/10", scriptMatch: 93 } },
+    ai: { clientName: "Фёдоров Сергей", summary: "Клиент прошёл опрос и поставил 6/10. Комментарий: «цены выросли, а скидки для постоянных клиентов убрали».", category: "Опрос пройден", subcategory: "NPS-оценка 6/10", scriptMatch: 93 } },
   { id: "nps-07", serviceId: "outbound-nps", uid: "1795010707.330707", date: "08.12.2026", time: "13:20:44", operator: { id: "O0512", name: "Кравцова Елена" }, contactNumber: "+7 (905) 133-46-80", segment: "Купили за 30 дней", attempt: 1, status: "target", durationSec: 104, topic: "Оценка 7/10",
     ai: { clientName: "Павлова Ирина", summary: "Клиент прошёл опрос и поставил 7/10. Комментарий: «нормально, но выбор в моём городе меньше, чем на сайте».", category: "Опрос пройден", subcategory: "NPS-оценка 7/10", scriptMatch: 95 } },
   { id: "nps-08", serviceId: "outbound-nps", uid: "1795010808.330808", date: "08.12.2026", time: "13:55:12", operator: { id: "O0577", name: "Гусев Павел" }, contactNumber: "+7 (964) 702-25-58", segment: "Не покупали 3+ месяца", attempt: 2, status: "reached", durationSec: 34, topic: "Отказ от опроса", outcomeReason: "survey_refused",
