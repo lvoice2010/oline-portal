@@ -12,6 +12,7 @@ import {
   type OutboundOutcomeReason,
 } from "@/lib/mock-data";
 import { OutboundCallDetailModal } from "@/components/outbound-call-detail-modal";
+import { todayTime } from "@/lib/demo-clock";
 
 const PERIODS = [
   { id: "today", label: "Сегодня" },
@@ -55,6 +56,9 @@ function buildDemoOutboundJournal(
       const hh = String(9 + ((j * 2 + (s % 2)) % 9)).padStart(2, "0");
       const mm = String((s * 17) % 60).padStart(2, "0");
       const ss = String((s * 29) % 60).padStart(2, "0");
+      // Сегодняшние звонки — только до текущего момента, не «из будущего»
+      const time = d === 0 ? todayTime(`${hh}:${mm}:${ss}`, now) : `${hh}:${mm}:${ss}`;
+      if (!time) continue;
       const roll = (s * 37) % 100;
       let status: OutboundCallStatus = roll < split[0] ? "target" : roll < split[1] ? "reached" : "not_reached";
       if (byStatus[status].length === 0) status = pool[s % pool.length].status;
@@ -65,7 +69,7 @@ function buildDemoOutboundJournal(
         id: `gen-${pool[0].serviceId}-${s}`,
         uid: `gen.${1780000000 + s * 137}.${s}`,
         date: `${String(dt.getDate()).padStart(2, "0")}.${String(dt.getMonth() + 1).padStart(2, "0")}.${dt.getFullYear()}`,
-        time: `${hh}:${mm}:${ss}`,
+        time,
         operator: operators[s % operators.length],
         contactNumber: phones[s % phones.length],
       });

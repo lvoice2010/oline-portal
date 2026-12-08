@@ -3,6 +3,7 @@
 // дня (daysAgo), чтобы журнал всегда совпадал со сроками кампании в отчёте.
 
 import type { Dialog } from "@/lib/mock-data";
+import { todayTime } from "@/lib/demo-clock";
 
 type Line = NonNullable<Dialog["transcript"]>[number];
 type OutcomeKey =
@@ -191,10 +192,13 @@ const RAW: [number, string, string, string, number, OutcomeKey, number][] = [
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function buildOutboundAiDialogs(now: Date = new Date()): Dialog[] {
-  return RAW.map(([daysAgo, time, contactNumber, segment, attempt, key, durationSec], i) => {
+  return RAW.flatMap(([daysAgo, rawTime, contactNumber, segment, attempt, key, durationSec], i): Dialog[] => {
+    // Сегодняшние разговоры — только до текущего момента
+    const time = daysAgo === 0 ? todayTime(rawTime, now) : rawTime;
+    if (!time) return [];
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo);
     const o = OUTCOME[key];
-    return {
+    return [{
       id: `oa-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${String(i + 1).padStart(4, "0")}`,
       serviceId: "outbound-ai",
       date: `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`,
@@ -207,6 +211,10 @@ export function buildOutboundAiDialogs(now: Date = new Date()): Dialog[] {
       transcript: T[key],
       hasRecording: true,
       outbound: { contactNumber, segment, attempt, outcome: o.label, outcomeTone: o.tone },
-    };
+    }];
+  }).sort((a, b) => {
+    // свежие разговоры — сверху
+    const key = (x: Dialog) => x.date.split(".").reverse().join("") + x.time.replace(/:/g, "");
+    return key(a) < key(b) ? 1 : -1;
   });
 }

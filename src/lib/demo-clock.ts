@@ -256,3 +256,18 @@ export function demoUsage<U extends { used: number; approxCost?: number; demoMtd
     approxCost: usage.approxCost ? Math.round((usage.approxCost * k) / 10) * 10 : usage.approxCost,
   };
 }
+
+// Время сегодняшних демо-звонков: рабочий день 09:00–21:00 сжимаем в отрезок
+// 09:00 — «сейчас минус 3 минуты», чтобы в журнале не было звонков из будущего.
+// Порядок звонков сохраняется. Возвращает null, если рабочий день ещё не начался.
+export function todayTime(time: string, now: Date = new Date()): string | null {
+  const [h, m, s = 0] = time.split(":").map(Number);
+  const start = 9 * 60;
+  const dayEnd = 21 * 60;
+  const end = now.getHours() * 60 + now.getMinutes() - 3;
+  if (end <= start + 5) return null;
+  const orig = Math.min(Math.max(h * 60 + m, start), dayEnd);
+  const at = Math.round(start + ((orig - start) / (dayEnd - start)) * (end - start));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(at / 60))}:${pad(at % 60)}:${pad(s)}`;
+}

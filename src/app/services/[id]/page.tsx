@@ -25,7 +25,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { shiftDateString, monthShift, shiftQuarterString, demoUsage } from "@/lib/demo-clock";
+import { shiftDateString, monthShift, shiftQuarterString, demoUsage, todayTime } from "@/lib/demo-clock";
 import {
   connectedServices,
   calls,
@@ -613,6 +613,9 @@ function buildDemoJournal(pool: Call[], now: Date): Call[] {
       const hh = String(9 + ((j * 3 + (s % 2)) % 9)).padStart(2, "0");
       const mm = String((s * 17) % 60).padStart(2, "0");
       const ss = String((s * 29) % 60).padStart(2, "0");
+      // Сегодняшние звонки — только до текущего момента, не «из будущего»
+      const time = d === 0 ? todayTime(`${hh}:${mm}:${ss}`, now) : `${hh}:${mm}:${ss}`;
+      if (!time) continue;
       const roll = (s * 13) % 100;
       const status: CallStatus = roll < 82 ? "answered" : roll < 93 ? "missed" : "callback";
       const answered = status !== "missed";
@@ -622,7 +625,7 @@ function buildDemoJournal(pool: Call[], now: Date): Call[] {
         id: `gen-${pool[0].serviceId}-${s}`,
         uid: `gen.${1777000000 + s * 137}.${s}`,
         date: `${String(dt.getDate()).padStart(2, "0")}.${String(dt.getMonth() + 1).padStart(2, "0")}.${dt.getFullYear()}`,
-        time: `${hh}:${mm}:${ss}`,
+        time,
         operator: operators[s % operators.length],
         queue,
         caller: JOURNAL_PHONES[s % JOURNAL_PHONES.length],
