@@ -32,7 +32,11 @@ function fmtDuration(sec: number): string {
 // сегодня) на основе реальных демо-записей кампании. Статус задаётся раскладкой,
 // а запись-шаблон берётся того же статуса — стенограмма, ИИ-карточка и причина
 // «без целевого» остаются согласованными с исходом.
-function buildDemoOutboundJournal(pool: OutboundCall[], now: Date): OutboundCall[] {
+function buildDemoOutboundJournal(
+  pool: OutboundCall[],
+  now: Date,
+  split: [number, number] = [30, 62] // доля целевых и (целевых + без целевого) на 100 звонков
+): OutboundCall[] {
   if (pool.length === 0) return pool;
   const byStatus: Record<OutboundCallStatus, OutboundCall[]> = {
     target: pool.filter((c) => c.status === "target"),
@@ -52,7 +56,7 @@ function buildDemoOutboundJournal(pool: OutboundCall[], now: Date): OutboundCall
       const mm = String((s * 17) % 60).padStart(2, "0");
       const ss = String((s * 29) % 60).padStart(2, "0");
       const roll = (s * 37) % 100;
-      let status: OutboundCallStatus = roll < 30 ? "target" : roll < 62 ? "reached" : "not_reached";
+      let status: OutboundCallStatus = roll < split[0] ? "target" : roll < split[1] ? "reached" : "not_reached";
       if (byStatus[status].length === 0) status = pool[s % pool.length].status;
       const bucket = byStatus[status];
       const t = bucket[s % bucket.length];
@@ -93,10 +97,13 @@ export function OutboundCallsTab({ serviceId }: { serviceId: string }) {
 
   // FTE-исход переиспользует журнал проектной исходящей
   const callsServiceId = serviceId === "outbound-fte" ? "outbound-q2" : serviceId;
+  // Опрос NPS: «целевое» = опрос пройден; доли — как в отчёте по волне
+  const nps = serviceId === "outbound-nps";
   const now = new Date();
   const serviceCalls = buildDemoOutboundJournal(
     outboundCalls.filter((c) => c.serviceId === callsServiceId),
-    now
+    now,
+    nps ? [46, 65] : [30, 62]
   );
   const days = period === "today" ? 1 : period === "week" ? 7 : period === "month" ? 31 : null;
   const cutoff = days !== null ? new Date(now.getTime() - days * 86400000) : null;
@@ -192,7 +199,7 @@ export function OutboundCallsTab({ serviceId }: { serviceId: string }) {
           </p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Card className="p-4">
-              <p className="text-xs text-navy/55">Целевых действий</p>
+              <p className="text-xs text-navy/55">{nps ? "Опросов пройдено" : "Целевых действий"}</p>
               <p className="mt-1 text-2xl font-semibold text-emerald-600">
                 {targets}
               </p>
@@ -201,12 +208,12 @@ export function OutboundCallsTab({ serviceId }: { serviceId: string }) {
               </p>
             </Card>
             <Card className="p-4">
-              <p className="text-xs text-navy/55">Без целевого</p>
+              <p className="text-xs text-navy/55">{nps ? "Без опроса" : "Без целевого"}</p>
               <p className="mt-1 text-2xl font-semibold text-navy">
                 {nonTarget}
               </p>
               <p className="text-[10px] text-navy/45">
-                возражения / отказы / перенос
+                {nps ? "отказ / перезвонить / прервал опрос" : "возражения / отказы / перенос"}
               </p>
             </Card>
           </div>
@@ -327,8 +334,8 @@ export function OutboundCallsTab({ serviceId }: { serviceId: string }) {
             {(
               [
                 { id: "all" as const, label: "Все" },
-                { id: "target" as const, label: "Целевые" },
-                { id: "non_target" as const, label: "Без целевого" },
+                { id: "target" as const, label: nps ? "Опрос пройден" : "Целевые" },
+                { id: "non_target" as const, label: nps ? "Без опроса" : "Без целевого" },
               ]
             ).map((o) => (
               <button
@@ -421,6 +428,7 @@ export function OutboundCallsTab({ serviceId }: { serviceId: string }) {
                     <TwoLevelStatusBadge
                       status={c.status}
                       reason={c.outcomeReason}
+                      nps={nps}
                     />
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums text-navy">
@@ -467,9 +475,11 @@ export function OutboundCallsTab({ serviceId }: { serviceId: string }) {
 function TwoLevelStatusBadge({
   status,
   reason,
+  nps = false,
 }: {
   status: OutboundCallStatus;
   reason?: OutboundOutcomeReason;
+  nps?: boolean;
 }) {
   if (status === "not_reached") {
     return (
@@ -491,7 +501,7 @@ function TwoLevelStatusBadge({
             : "bg-sky-100 text-sky-700/80"
         )}
       >
-        {isTarget ? "Целевое" : "Без целевого"}
+        {isTarget ? (nps ? "Опрос пройден" : "Целевое") : nps ? "Без опроса" : "Без целевого"}
       </span>
       {!isTarget && reason && (
         <span className="truncate bg-sky-200/70 px-2 py-0.5 text-sky-900/85">

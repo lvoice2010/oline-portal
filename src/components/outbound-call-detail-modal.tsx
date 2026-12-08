@@ -32,9 +32,11 @@ import {
 function TwoLevelStatusBadge({
   status,
   reason,
+  nps = false,
 }: {
   status: OutboundCallStatus;
   reason?: OutboundOutcomeReason;
+  nps?: boolean;
 }) {
   if (status === "not_reached") {
     return (
@@ -53,7 +55,7 @@ function TwoLevelStatusBadge({
           isTarget ? "bg-emerald-500 text-white" : "bg-sky-100 text-sky-700/80"
         )}
       >
-        {isTarget ? "Целевое" : "Без целевого"}
+        {isTarget ? (nps ? "Опрос пройден" : "Целевое") : nps ? "Без опроса" : "Без целевого"}
       </span>
       {!isTarget && reason && (
         <span className="bg-sky-200/70 px-2.5 py-0.5 text-sky-900/85">
@@ -92,6 +94,9 @@ export function OutboundCallDetailModal({
 
   const hasRecording = call.durationSec >= 20; // короткие гудки запись не делают
   const transcript = outboundTranscript(call);
+  const nps = call.serviceId === "outbound-nps";
+  const okLabel = nps ? "Опрос пройден" : "Целевое";
+  const noLabel = nps ? "Без опроса" : "Без целевого";
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -110,13 +115,14 @@ export function OutboundCallDetailModal({
               <TwoLevelStatusBadge
                 status={call.status}
                 reason={call.outcomeReason}
+                nps={nps}
               />
               <span className="rounded-full border border-navy/15 bg-navy-50 px-2.5 py-0.5 text-[11px] font-medium text-navy/70">
                 Попытка {call.attempt}/3
               </span>
             </div>
             <p className="mt-0.5 text-[11px] text-navy/45">
-              Исходящая кампания · контакт {call.contactNumber}
+              {nps ? "Опрос NPS" : "Исходящая кампания"} · контакт {call.contactNumber}
             </p>
           </div>
           <button
@@ -163,8 +169,8 @@ export function OutboundCallDetailModal({
                       call.status === "not_reached"
                         ? "Нет дозвона"
                         : call.status === "target"
-                        ? "Дозвон → Целевое"
-                        : `Дозвон → Без целевого${
+                        ? `Дозвон → ${okLabel}`
+                        : `Дозвон → ${noLabel}${
                             call.outcomeReason
                               ? ` → ${OUTBOUND_OUTCOME_REASON_LABEL[call.outcomeReason]}`
                               : ""
@@ -184,11 +190,13 @@ export function OutboundCallDetailModal({
                   </p>
                   <div className="rounded-card border border-copper/30 bg-copper/[0.04] p-4">
                     <div className="space-y-3.5">
-                      <AiField
-                        label="Компания"
-                        value={call.ai.companyName?.trim() || "—"}
-                        empty={!call.ai.companyName?.trim()}
-                      />
+                      {!nps && (
+                        <AiField
+                          label="Компания"
+                          value={call.ai.companyName?.trim() || "—"}
+                          empty={!call.ai.companyName?.trim()}
+                        />
+                      )}
                       <AiField
                         label="ФИО клиента"
                         value={call.ai.clientName?.trim() || "—"}

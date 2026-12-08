@@ -16,6 +16,7 @@ import {
   Sparkles,
   Bot,
   FileBarChart,
+  ClipboardList,
   FolderArchive,
   HelpCircle,
   Send,
@@ -32,6 +33,7 @@ const SERVICE_ICON: Record<string, LucideIcon> = {
   "qa-control": ShieldCheck,
   chatbot: Sparkles,
   "outbound-ai": Bot,
+  "outbound-nps": ClipboardList,
   "quarter-report": FileBarChart,
 };
 

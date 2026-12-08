@@ -265,9 +265,53 @@ export const connectedServices: ConnectedService[] = [
     submittedAt: "15.03.2026",
     connectedAt: "02.04.2026",
     manager: { name: "Юля Головина", initials: "ЮГ", phone: "+7 (495) 120-45-77", telegram: "golovina_oline", email: "y.golovina@oline.ru" },
-    tariff: "Проектный, FTE 4",
+    billingNote: "Поминутная тарификация",
+    tariff: "Проектный, пакет 5 000 минут в месяц",
     volume: "база 12 500 контактов",
     extra: "Прозвон Пн–Пт 09:00–20:00",
+  },
+  {
+    id: "outbound-nps",
+    name: "Исходящая кампания «Опрос NPS»",
+    billingNote: "Поминутная тарификация",
+    stage: "active",
+    metricLabel: "Опросов пройдено",
+    metricValue: "2 370",
+    usage: { label: "Минуты разговора за кампанию", used: 6020, unit: "мин", rate: 14 },
+    extraMetrics: [
+      {
+        label: "Дозвон",
+        value: "65%",
+        tone: "ok",
+        tooltip: "Доля обработанных контактов, с которыми состоялся разговор.",
+      },
+      {
+        label: "Опрос пройден",
+        value: "70%",
+        tone: "ok",
+        tooltip: "Доля дозвонившихся клиентов, которые ответили на все вопросы опроса.",
+      },
+      {
+        label: "NPS",
+        value: "+36",
+        tone: "ok",
+        tooltip: "Индекс лояльности: доля промоутеров (оценки 9–10) минус доля критиков (0–6). В прошлой волне был +31.",
+      },
+    ],
+    submittedAt: "27.10.2026",
+    connectedAt: "10.11.2026",
+    manager: { name: "Юля Головина", initials: "ЮГ", phone: "+7 (495) 120-45-77", telegram: "golovina_oline", email: "y.golovina@oline.ru" },
+    tariff: "Проектный, 14 ₽ за минуту разговора",
+    contract: "№ 11-04/2026 от 03.11.2026",
+    volume: "база 7 800 клиентов",
+    schedule: "Пн–Сб, 10:00–20:00 (мск)",
+    includes: [
+      "Опрос клиентов по вашей анкете: оценка 0–10 и причина оценки",
+      "До 3 попыток дозвона на контакт",
+      "Оплата только за минуты разговора — гудки и недозвоны бесплатно",
+      "Запись и стенограмма всех разговоров, хранение 90 дней",
+      "Отчёт: NPS, причины оценок, критики для обратного звонка",
+    ],
   },
   {
     id: "quarter-report",
@@ -2823,6 +2867,22 @@ export type OutboundReport = {
     operatorCostPerLead: number;  // стоимость целевого действия у операторской кампании
     operatorsEquivalent: number;  // сколько операторов понадобилось бы на тот же темп
   };
+  // Только для опроса NPS: оценки клиентов, минуты разговора и их стоимость
+  nps?: {
+    score: number;               // NPS = % промоутеров − % критиков
+    prevScore?: number;          // NPS прошлой волны опроса
+    responses: number;           // опросов пройдено (= funnel.targets)
+    promoters: number;           // 9–10
+    passives: number;            // 7–8
+    detractors: number;          // 0–6
+    distribution: number[];      // число оценок 0..10 (11 значений, сумма = responses)
+    detractorThemes: { name: string; count: number }[];  // за что ставят 0–6
+    promoterThemes: { name: string; count: number }[];   // за что ставят 9–10
+    talkMinutes: number;         // минут разговора за кампанию
+    ratePerMinute: number;       // ₽ за минуту разговора
+    totalCost: number;           // ₽ за кампанию (= минуты × ставка)
+    costPerSurvey: number;       // ₽ за пройденный опрос
+  };
   // Итоги разговоров (в сумме = дозвонились)
   outcomes?: {
     name: string;
@@ -3313,7 +3373,11 @@ export type OutboundOutcomeReason =
   | "wrong_company"  // Не та компания / не профиль
   | "expensive"      // Возражение «дорого»
   | "competitor"     // Работают с конкурентом
-  | "thinking";      // Берёт время на обдумывание
+  | "thinking"       // Берёт время на обдумывание
+  | "survey_refused" // Отказ от опроса
+  | "callback"       // Попросил перезвонить
+  | "survey_dropped" // Прервал опрос
+  | "not_actual";    // Неактуальный контакт
 
 export const OUTBOUND_OUTCOME_REASON_LABEL: Record<OutboundOutcomeReason, string> = {
   no_need: "Нет потребности",
@@ -3322,6 +3386,10 @@ export const OUTBOUND_OUTCOME_REASON_LABEL: Record<OutboundOutcomeReason, string
   expensive: "Возражение «дорого»",
   competitor: "Работают с конкурентом",
   thinking: "Берёт время на обдумывание",
+  survey_refused: "Отказ от опроса",
+  callback: "Попросил перезвонить",
+  survey_dropped: "Прервал опрос",
+  not_actual: "Неактуальный контакт",
 };
 
 export type OutboundCall = {
@@ -5833,3 +5901,180 @@ outboundReports["outbound-ai"] = {
     },
   ],
 };
+
+// ── Исходящая кампания «Опрос NPS» (операторы, поминутная оплата) ──
+// 6-недельная волна опроса: прошло 28 дней, осталось 14. Числа сходятся:
+// обработано = дозвон + нет дозвона; итоги разговоров в сумме = дозвон;
+// оценки 0–10 в сумме = пройденные опросы; NPS = % промоутеров − % критиков;
+// стоимость = минуты разговора × ставка; цена анкеты = стоимость / анкеты.
+outboundReports["outbound-nps"] = {
+  campaign: {
+    name: "Опрос NPS · волна IV квартала",
+    startDate: "10.11.2026",
+    endDate: "22.12.2026",
+    today: "08.12.2026",
+    baseTotal: 7800,
+    baseProcessed: 5200,
+    daysLeft: 14,
+    pacePerDay: 186,
+    onTrack: true,
+    statusNote: "успеваем в срок: 186 контактов в день, до конца волны 14 дней",
+    leads: 2370,
+    costPerLead: 36,
+    roi: 0,
+    demoWindow: { pastDays: 28, futureDays: 14, weeks: 6 },
+  },
+  nps: {
+    score: 36,
+    prevScore: 31,
+    responses: 2370,
+    promoters: 1280,
+    passives: 660,
+    detractors: 430,
+    distribution: [30, 15, 20, 35, 45, 95, 190, 270, 390, 520, 760],
+    detractorThemes: [
+      { name: "Сроки доставки", count: 160 },
+      { name: "Не дозвониться в поддержку", count: 110 },
+      { name: "Цена выросла", count: 90 },
+      { name: "Ошибки в заказе", count: 70 },
+    ],
+    promoterThemes: [
+      { name: "Быстрая доставка", count: 480 },
+      { name: "Вежливые сотрудники", count: 360 },
+      { name: "Удобное приложение", count: 270 },
+      { name: "Качество товара", count: 170 },
+    ],
+    talkMinutes: 6020,
+    ratePerMinute: 14,
+    totalCost: 84280,
+    costPerSurvey: 36,
+  },
+  outcomes: [
+    { name: "Опрос пройден", count: 2370, pct: 70, tone: "target" },
+    { name: "Отказ от опроса", count: 520, pct: 15, tone: "refuse" },
+    { name: "Попросил перезвонить", count: 260, pct: 8, tone: "warm" },
+    { name: "Прервал опрос", count: 140, pct: 4, tone: "neutral" },
+    { name: "Неактуальный контакт", count: 90, pct: 3, tone: "neutral" },
+  ],
+  funnel: {
+    contactsProcessed: 5200,
+    totalAttempts: 9100,
+    attemptsPerContact: 1.75,
+    reached: 3380,
+    reachedPct: 65,
+    notReached: 1820,
+    notReachedPct: 35,
+    inProgress: 900,
+    reachedByAttempt: { first: 1900, second: 950, third: 530 },
+    targets: 2370,
+    conversionPct: 70.1,
+  },
+  quality: {
+    avgTalkTime: "1 мин 50 сек",
+    timeToResult: "2 мин 25 сек",
+    scriptMatch: 94,
+    objectionRate: 15,
+  },
+  leadsDestinations: [],
+  scriptStages: [
+    { name: "1. Приветствие и согласие на опрос", count: 3380, pct: 100 },
+    { name: "2. Оценка 0–10", count: 2510, pct: 74 },
+    { name: "3. Причина оценки", count: 2370, pct: 70 },
+  ],
+  objections: [
+    { name: "Нет времени", count: 210, pct: 40, resolveRate: 0 },
+    { name: "Не участвую в опросах", count: 150, pct: 29, resolveRate: 0 },
+    { name: "Недоволен, не хочет говорить", count: 90, pct: 17, resolveRate: 0 },
+    { name: "Слишком часто звоните", count: 70, pct: 14, resolveRate: 0 },
+  ],
+  baseSegments: [
+    { name: "Купили за последние 30 дней", contacts: 2600, conversionPct: 78, targets: 1300, costPerLead: 32, tone: "ok" },
+    { name: "Обращались в поддержку", contacts: 1500, conversionPct: 66, targets: 640, costPerLead: 38, tone: "ok" },
+    { name: "Не покупали 3+ месяца", contacts: 1100, conversionPct: 52, targets: 430, costPerLead: 45, tone: "warn" },
+  ],
+  heatmap: {
+    days: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб"],
+    hours: ["10", "11", "12", "13", "14", "15", "16", "17", "18", "19"],
+    data: [
+      [58, 62, 64, 60, 63, 66, 68, 70, 72, 69],
+      [57, 61, 65, 61, 62, 65, 67, 71, 73, 70],
+      [59, 63, 64, 59, 63, 66, 69, 70, 71, 68],
+      [56, 60, 63, 60, 62, 64, 67, 69, 72, 70],
+      [55, 59, 62, 58, 60, 62, 64, 66, 65, 61],
+      [64, 68, 70, 69, 67, 66, 65, 63, 60, 58],
+    ],
+  },
+  operators: [
+    { name: "Кравцова Елена", operatorId: "O0512", callCount: 3120, avgTalkSec: 108, reachedPct: 66, conversionPct: 73, targets: 830, revenuePerContact: 0 },
+    { name: "Гусев Павел", operatorId: "O0577", callCount: 3010, avgTalkSec: 112, reachedPct: 64, conversionPct: 69, targets: 780, revenuePerContact: 0 },
+    { name: "Белова Ирина", operatorId: "O0634", callCount: 2970, avgTalkSec: 110, reachedPct: 65, conversionPct: 68, targets: 760, revenuePerContact: 0 },
+  ],
+  weeklyDynamics: [
+    { week: "Нед 1", attempts: 2100, reached: 780, targets: 545 },
+    { week: "Нед 2", attempts: 2300, reached: 850, targets: 595 },
+    { week: "Нед 3", attempts: 2350, reached: 875, targets: 615 },
+    { week: "Нед 4", attempts: 2350, reached: 875, targets: 615, forecastAttempts: 2350, forecastReached: 875, forecastTargets: 615 },
+    { week: "Нед 5", attempts: null, reached: null, targets: null, forecastAttempts: 2300, forecastReached: 860, forecastTargets: 600 },
+    { week: "Нед 6", attempts: null, reached: null, targets: null, forecastAttempts: 2200, forecastReached: 820, forecastTargets: 575 },
+  ],
+  campaignCompare: [
+    { metric: "NPS", prev: "+31", curr: "+36", delta: "+5", tone: "ok" },
+    { metric: "Опрос пройден", prev: "64%", curr: "70%", delta: "+6 п.п.", tone: "ok" },
+    { metric: "Цена анкеты", prev: "41 ₽", curr: "36 ₽", delta: "−5 ₽", tone: "ok" },
+  ],
+  forecast: [
+    { label: "Опросов к концу волны", value: "≈ 3 550", note: "при текущем темпе 85 анкет в день", tone: "ok" },
+    { label: "Стоимость волны", value: "≈ 126 000 ₽", note: "≈ 9 000 минут разговора по 14 ₽", tone: "neutral" },
+  ],
+  insight:
+    "NPS вырос с +31 до +36: промоутеров стало больше за счёт быстрой доставки. Главная причина низких оценок — сроки доставки (160 из 430 критиков), вторая — не дозвониться в поддержку. Критиков стоит вернуть обратным звонком до конца волны.",
+  recommendations: [
+    {
+      title: "Перезвонить критикам в течение 48 часов",
+      body: "430 клиентов поставили 0–6. Обратный звонок с решением их вопроса — главный способ вернуть лояльность: такие клиенты чаще всего уходят в ближайший месяц.",
+      effect: "удержание клиентов из группы риска",
+    },
+    {
+      title: "Разобраться со сроками доставки",
+      body: "Сроки доставки — причина 37% низких оценок. Стоит проверить регионы с задержками и предупреждать клиента о сроках заранее.",
+      effect: "главный резерв роста NPS",
+    },
+    {
+      title: "Звонить по вечерам и в субботу",
+      body: "Дозвон после 17:00 и в субботу утром на 8–10 п.п. выше. Перенос части попыток на это время сократит число повторных звонков.",
+      effect: "меньше попыток на контакт",
+    },
+  ],
+};
+
+// Журнал звонков опроса NPS — записи-шаблоны для ленты вызовов
+outboundCalls.push(
+  { id: "nps-01", serviceId: "outbound-nps", uid: "1795010101.330101", date: "08.12.2026", time: "10:12:40", operator: { id: "O0512", name: "Кравцова Елена" }, contactNumber: "+7 (916) 402-18-77", segment: "Купили за 30 дней", attempt: 1, status: "target", durationSec: 128, topic: "Оценка 10/10",
+    ai: { clientName: "Смирнова Ольга", summary: "Клиент прошёл опрос и поставил 10/10. Комментарий: «привезли на следующий день, всё аккуратно упаковано».", category: "Опрос пройден", subcategory: "NPS-оценка 10/10", scriptMatch: 97 } },
+  { id: "nps-02", serviceId: "outbound-nps", uid: "1795010202.330202", date: "08.12.2026", time: "10:31:05", operator: { id: "O0577", name: "Гусев Павел" }, contactNumber: "+7 (925) 611-30-42", segment: "Обращались в поддержку", attempt: 2, status: "target", durationSec: 156, topic: "Оценка 9/10",
+    ai: { clientName: "Ковалёв Андрей", summary: "Клиент прошёл опрос и поставил 9/10. Комментарий: «сотрудник поддержки быстро решил вопрос с возвратом».", category: "Опрос пройден", subcategory: "NPS-оценка 9/10", scriptMatch: 95 } },
+  { id: "nps-03", serviceId: "outbound-nps", uid: "1795010303.330303", date: "08.12.2026", time: "11:02:17", operator: { id: "O0634", name: "Белова Ирина" }, contactNumber: "+7 (903) 228-51-09", segment: "Купили за 30 дней", attempt: 1, status: "target", durationSec: 142, topic: "Оценка 8/10",
+    ai: { clientName: "Егорова Марина", summary: "Клиент прошёл опрос и поставил 8/10. Комментарий: «в целом всё хорошо, но курьер опоздал на час».", category: "Опрос пройден", subcategory: "NPS-оценка 8/10", scriptMatch: 94 } },
+  { id: "nps-04", serviceId: "outbound-nps", uid: "1795010404.330404", date: "08.12.2026", time: "11:40:51", operator: { id: "O0512", name: "Кравцова Елена" }, contactNumber: "+7 (977) 845-62-13", segment: "Не покупали 3+ месяца", attempt: 1, status: "target", durationSec: 188, topic: "Оценка 4/10",
+    ai: { clientName: "Тарасов Игорь", summary: "Клиент прошёл опрос и поставил 4/10 — критик. Комментарий: «заказ шёл неделю, в поддержку не дозвонился». Передан на обратный звонок.", category: "Опрос пройден", subcategory: "NPS-оценка 4/10", scriptMatch: 96 } },
+  { id: "nps-05", serviceId: "outbound-nps", uid: "1795010505.330505", date: "08.12.2026", time: "12:15:33", operator: { id: "O0577", name: "Гусев Павел" }, contactNumber: "+7 (915) 370-09-24", segment: "Купили за 30 дней", attempt: 1, status: "target", durationSec: 118, topic: "Оценка 9/10",
+    ai: { clientName: "Николаева Анна", summary: "Клиент прошёл опрос и поставил 9/10. Комментарий: «удобное приложение, всё понятно».", category: "Опрос пройден", subcategory: "NPS-оценка 9/10", scriptMatch: 96 } },
+  { id: "nps-06", serviceId: "outbound-nps", uid: "1795010606.330606", date: "08.12.2026", time: "12:48:09", operator: { id: "O0634", name: "Белова Ирина" }, contactNumber: "+7 (926) 518-77-31", segment: "Обращались в поддержку", attempt: 3, status: "target", durationSec: 171, topic: "Оценка 6/10",
+    ai: { clientName: "Фёдоров Сергей", summary: "Клиент прошёл опрос и поставил 6/10 — критик. Комментарий: «цены выросли, а скидки для постоянных клиентов убрали».", category: "Опрос пройден", subcategory: "NPS-оценка 6/10", scriptMatch: 93 } },
+  { id: "nps-07", serviceId: "outbound-nps", uid: "1795010707.330707", date: "08.12.2026", time: "13:20:44", operator: { id: "O0512", name: "Кравцова Елена" }, contactNumber: "+7 (905) 133-46-80", segment: "Купили за 30 дней", attempt: 1, status: "target", durationSec: 104, topic: "Оценка 7/10",
+    ai: { clientName: "Павлова Ирина", summary: "Клиент прошёл опрос и поставил 7/10. Комментарий: «нормально, но выбор в моём городе меньше, чем на сайте».", category: "Опрос пройден", subcategory: "NPS-оценка 7/10", scriptMatch: 95 } },
+  { id: "nps-08", serviceId: "outbound-nps", uid: "1795010808.330808", date: "08.12.2026", time: "13:55:12", operator: { id: "O0577", name: "Гусев Павел" }, contactNumber: "+7 (964) 702-25-58", segment: "Не покупали 3+ месяца", attempt: 2, status: "reached", durationSec: 34, topic: "Отказ от опроса", outcomeReason: "survey_refused",
+    ai: { clientName: "", summary: "Клиент отказался от опроса: «не участвую в опросах». Контакт исключён из повторных попыток.", category: "Без опроса", subcategory: "Отказ от опроса", scriptMatch: 92 } },
+  { id: "nps-09", serviceId: "outbound-nps", uid: "1795010909.330909", date: "08.12.2026", time: "14:30:27", operator: { id: "O0634", name: "Белова Ирина" }, contactNumber: "+7 (916) 650-13-92", segment: "Купили за 30 дней", attempt: 1, status: "reached", durationSec: 27, topic: "Попросил перезвонить", outcomeReason: "callback",
+    ai: { clientName: "Голубева Татьяна", summary: "Клиент за рулём, попросил перезвонить вечером. Повторный звонок назначен на 19:00.", category: "Без опроса", subcategory: "Попросил перезвонить", scriptMatch: 94 } },
+  { id: "nps-10", serviceId: "outbound-nps", uid: "1795011010.331010", date: "08.12.2026", time: "15:05:50", operator: { id: "O0512", name: "Кравцова Елена" }, contactNumber: "+7 (985) 214-70-36", segment: "Обращались в поддержку", attempt: 1, status: "reached", durationSec: 61, topic: "Прервал опрос", outcomeReason: "survey_dropped",
+    ai: { clientName: "Козлов Дмитрий", summary: "Клиент начал опрос, но на вопросе о причине оценки сказал, что торопится, и завершил разговор. Оценка не засчитана.", category: "Без опроса", subcategory: "Прервал опрос", scriptMatch: 90 } },
+  { id: "nps-11", serviceId: "outbound-nps", uid: "1795011111.331111", date: "08.12.2026", time: "15:42:18", operator: { id: "O0577", name: "Гусев Павел" }, contactNumber: "+7 (903) 981-44-05", segment: "Не покупали 3+ месяца", attempt: 1, status: "reached", durationSec: 22, topic: "Неактуальный контакт", outcomeReason: "not_actual",
+    ai: { clientName: "", summary: "Номер принадлежит другому человеку, клиент сменил телефон. Контакт помечен как неактуальный.", category: "Без опроса", subcategory: "Неактуальный контакт", scriptMatch: 95 } },
+  { id: "nps-12", serviceId: "outbound-nps", uid: "1795011212.331212", date: "08.12.2026", time: "16:10:02", operator: { id: "O0634", name: "Белова Ирина" }, contactNumber: "+7 (926) 307-88-61", segment: "Купили за 30 дней", attempt: 1, status: "not_reached", durationSec: 0,
+    ai: { summary: "Абонент не ответил после 6 гудков. Повторная попытка назначена на вечер.", category: "Без диалога", subcategory: "Нет ответа", scriptMatch: 0 } },
+  { id: "nps-13", serviceId: "outbound-nps", uid: "1795011313.331313", date: "08.12.2026", time: "16:44:39", operator: { id: "O0512", name: "Кравцова Елена" }, contactNumber: "+7 (915) 846-20-17", segment: "Обращались в поддержку", attempt: 2, status: "not_reached", durationSec: 0,
+    ai: { summary: "Номер занят. Звонок переведён в очередь повторных попыток.", category: "Без диалога", subcategory: "Занято", scriptMatch: 0 } },
+  { id: "nps-14", serviceId: "outbound-nps", uid: "1795011414.331414", date: "08.12.2026", time: "17:18:56", operator: { id: "O0577", name: "Гусев Павел" }, contactNumber: "+7 (977) 559-31-48", segment: "Не покупали 3+ месяца", attempt: 3, status: "not_reached", durationSec: 0,
+    ai: { summary: "Сработал автоответчик. Третья попытка — контакт закрыт без дозвона.", category: "Без диалога", subcategory: "3-я попытка — финальный недозвон", scriptMatch: 0 } },
+);
