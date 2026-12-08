@@ -370,8 +370,6 @@ export function OutboundReportTab({ serviceId }: { serviceId: string }) {
 
       {report.outcomes && <OutcomesCard report={report} />}
 
-      {nps && <NpsThemesCard report={report} />}
-
       {/* Динамика по неделям — на всю ширину после удаления теплокарты */}
       <div>
         <Card className="p-5">
@@ -598,63 +596,6 @@ function NpsCard({ report }: { report: OutboundReport }) {
         </p>
       </div>
     </Card>
-  );
-}
-
-// За что клиенты ставят высокие и низкие оценки.
-function NpsThemesCard({ report }: { report: OutboundReport }) {
-  const n = report.nps!;
-  const block = (
-    title: string,
-    hint: string,
-    items: { name: string; count: number }[],
-    total: number,
-    bar: string
-  ) => {
-    const max = Math.max(...items.map((i) => i.count));
-    return (
-      <Card className="p-5">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-navy/55">{title}</p>
-        <p className="mt-1 text-[11px] text-navy/55">{hint}</p>
-        <div className="mt-4 space-y-3">
-          {items.map((i) => (
-            <div key={i.name} className="space-y-1">
-              <div className="flex items-baseline justify-between gap-3 text-xs">
-                <span className="text-navy/80">{i.name}</span>
-                <span className="shrink-0 tabular-nums text-navy/60">
-                  <span className="font-semibold text-navy">{i.count.toLocaleString("ru-RU")}</span> ·{" "}
-                  {pctOf(i.count, total)}%
-                </span>
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-navy-50">
-                <div
-                  className={cn("h-full rounded-full", bar)}
-                  style={{ width: `${(i.count / max) * 100}%` }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      </Card>
-    );
-  };
-  return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-      {block(
-        "Почему ставят 0–6",
-        `${n.detractors.toLocaleString("ru-RU")} оценок 0–6 · главная причина`,
-        n.detractorThemes,
-        n.detractors,
-        "bg-rose-400"
-      )}
-      {block(
-        "За что ставят 9–10",
-        `${n.promoters.toLocaleString("ru-RU")} оценок 9–10 · что нравится больше всего`,
-        n.promoterThemes,
-        n.promoters,
-        "bg-emerald-500"
-      )}
-    </div>
   );
 }
 

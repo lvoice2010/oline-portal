@@ -1301,6 +1301,9 @@ export const archivedReports: ArchivedReport[] = [
   { id: "r-chatbot-2026-05", service: "Нейроассистент на входящую линию", serviceId: "chatbot", period: "Май 2026", type: "monthly", publishedAt: "05.06.2026", fileSizeKb: 164 },
   { id: "r-chatbot-2026-04", service: "Нейроассистент на входящую линию", serviceId: "chatbot", period: "Апрель 2026", type: "monthly", publishedAt: "05.05.2026", fileSizeKb: 156 },
   // Исходящие кампании — поквартально, по имени кампании (разовые проекты)
+  // Опрос NPS — отчёты по прошлым волнам опроса (раз в квартал)
+  { id: "r-nps-q1-2026", service: "Исходящая кампания «Опрос NPS»", serviceId: "outbound-nps", period: "Q1 2026", type: "quarterly", publishedAt: "14.04.2026", fileSizeKb: 310 },
+  { id: "r-nps-q4-2025", service: "Исходящая кампания «Опрос NPS»", serviceId: "outbound-nps", period: "Q4 2025", type: "quarterly", publishedAt: "15.01.2026", fileSizeKb: 296 },
   { id: "r-out-q1-2026", service: "Исходящая — Реактивация спящих", serviceId: "outbound-q2", period: "Q1 2026", type: "quarterly", publishedAt: "10.04.2026", fileSizeKb: 380 },
   { id: "r-out-q4-2025", service: "Исходящая — Допродажи по базе", serviceId: "outbound-q2", period: "Q4 2025", type: "quarterly", publishedAt: "12.01.2026", fileSizeKb: 420 },
   { id: "r-out-q3-2025", service: "Исходящая — Опрос NPS базы", serviceId: "outbound-q2", period: "Q3 2025", type: "quarterly", publishedAt: "08.10.2025", fileSizeKb: 290 },
@@ -2867,13 +2870,9 @@ export type OutboundReport = {
     operatorCostPerLead: number;  // стоимость целевого действия у операторской кампании
     operatorsEquivalent: number;  // сколько операторов понадобилось бы на тот же темп
   };
-  // Только для опроса NPS: причины оценок и расход пакета минут
+  // Только для опроса NPS: расход пакета минут
   nps?: {
     responses: number;           // опросов пройдено (= funnel.targets)
-    promoters: number;           // оценки 9–10
-    detractors: number;          // оценки 0–6
-    detractorThemes: { name: string; count: number }[];  // почему ставят 0–6
-    promoterThemes: { name: string; count: number }[];   // за что ставят 9–10
     packageMinutes: number;      // пакет минут в месяц
     usedMinutes: number;         // израсходовано в этом месяце
   };
@@ -5920,20 +5919,6 @@ outboundReports["outbound-nps"] = {
   },
   nps: {
     responses: 2370,
-    promoters: 1280,
-    detractors: 430,
-    detractorThemes: [
-      { name: "Сроки доставки", count: 160 },
-      { name: "Не дозвониться в поддержку", count: 110 },
-      { name: "Цена выросла", count: 90 },
-      { name: "Ошибки в заказе", count: 70 },
-    ],
-    promoterThemes: [
-      { name: "Быстрая доставка", count: 480 },
-      { name: "Вежливые сотрудники", count: 360 },
-      { name: "Удобное приложение", count: 270 },
-      { name: "Качество товара", count: 170 },
-    ],
     packageMinutes: 5000,
     usedMinutes: 3000,
   },
@@ -6013,17 +5998,12 @@ outboundReports["outbound-nps"] = {
     { label: "Минут до конца месяца", value: "≈ 4 600 из 5 000", note: "пакета хватает при текущем темпе", tone: "ok" },
   ],
   insight:
-    "Опрос проходят 70% дозвонившихся клиентов. Главная причина низких оценок — сроки доставки (160 из 430 оценок 0–6), вторая — не дозвониться в поддержку. Клиентов с низкими оценками стоит вернуть обратным звонком до конца волны.",
+    "Опрос проходят 70% дозвонившихся клиентов, на 6 п.п. больше, чем в прошлой волне. Лучше всего отвечают клиенты, купившие в последние 30 дней (78%), хуже — те, кто не покупал 3+ месяца (52%). Клиентов с низкими оценками стоит вернуть обратным звонком до конца волны.",
   recommendations: [
     {
       title: "Перезвонить клиентам с оценкой 0–6 в течение 48 часов",
       body: "430 клиентов поставили 0–6. Обратный звонок с решением их вопроса — главный способ вернуть лояльность: такие клиенты чаще всего уходят в ближайший месяц.",
       effect: "удержание клиентов из группы риска",
-    },
-    {
-      title: "Разобраться со сроками доставки",
-      body: "Сроки доставки — причина 37% низких оценок. Стоит проверить регионы с задержками и предупреждать клиента о сроках заранее.",
-      effect: "главный резерв роста NPS",
     },
     {
       title: "Звонить по вечерам и в субботу",
