@@ -194,7 +194,7 @@ export const connectedServices: ConnectedService[] = [
     billingNote: "Выделенные специалисты (FTE)",
     stage: "active",
     metricLabel: "Целевых за кампанию",
-    metricValue: "378",
+    metricValue: "48",
     usage: { label: "Чел-часов в этом месяце", used: 88, limit: 168, unit: "чел-ч" },
     extraMetrics: [
       {
@@ -212,7 +212,7 @@ export const connectedServices: ConnectedService[] = [
       },
       {
         label: "Конверсия",
-        value: "23.4%",
+        value: "3%",
         tone: "ok",
         tooltip: "Доля дозвонившихся, сделавших целевое действие.",
       },
@@ -5774,9 +5774,9 @@ export const serviceReports: Record<string, ServiceReport> = {
 const FTE_DAY = Math.round(480 / (0.65 * 3 + 0.35 * 0.5)); // 226
 const FTE_DONE = FTE_DAY * 11; // 2 486
 const FTE_REACHED = Math.round(FTE_DONE * 0.65); // 1 616
-const FTE_TARGETS = Math.round(FTE_REACHED * 0.234); // 378
+const FTE_TARGETS = Math.round(FTE_REACHED * 0.03); // 48 — конверсия 3% от разговоров
 const FTE_SPEND = Math.round((fteMonthlyCost(1) * 88) / FTE_RATE.hoursPerMonth); // 58 080
-const FTE_COST_PER_TARGET = Math.round(FTE_SPEND / FTE_TARGETS); // 154
+const FTE_COST_PER_TARGET = Math.round(FTE_SPEND / FTE_TARGETS); // 1 210
 outboundReports["outbound-fte"] = {
   ...outboundReports["outbound-q2"],
   campaign: {
@@ -5807,48 +5807,59 @@ outboundReports["outbound-fte"] = {
     inProgress: 0,
     reachedByAttempt: { first: FTE_REACHED, second: 0, third: 0 },
     targets: FTE_TARGETS,
-    conversionPct: 23.4,
+    conversionPct: 3,
   },
   quality: { ...outboundReports["outbound-q2"].quality, avgTalkTime: "3 мин" },
   weeklyDynamics: [
-    { week: "Нед 1", attempts: 1130, reached: 735, targets: 172 },
-    { week: "Нед 2", attempts: 1130, reached: 735, targets: 172,
-      forecastAttempts: 1130, forecastReached: 735, forecastTargets: 172 },
+    { week: "Нед 1", attempts: 1130, reached: 735, targets: 22 },
+    { week: "Нед 2", attempts: 1130, reached: 735, targets: 22,
+      forecastAttempts: 1130, forecastReached: 735, forecastTargets: 22 },
     { week: "Нед 3", attempts: null, reached: null, targets: null,
-      forecastAttempts: 1130, forecastReached: 735, forecastTargets: 172 },
+      forecastAttempts: 1130, forecastReached: 735, forecastTargets: 22 },
     { week: "Нед 4", attempts: null, reached: null, targets: null,
-      forecastAttempts: 1130, forecastReached: 735, forecastTargets: 172 },
+      forecastAttempts: 1130, forecastReached: 735, forecastTargets: 22 },
     { week: "Нед 5", attempts: null, reached: null, targets: null,
-      forecastAttempts: 226, forecastReached: 147, forecastTargets: 34 },
+      forecastAttempts: 226, forecastReached: 147, forecastTargets: 4 },
   ],
   insight:
-    "За половину месяца специалист обработал 2 486 контактов — по 226 в день — и получил 378 целевых. Дозвон 65%, конверсия 23.4% от разговоров. При том же темпе к концу месяца будет около 720 целевых.",
+    "За половину месяца специалист обработал 2 486 контактов — по 226 в день — и получил 48 целевых. Дозвон 65%, конверсия 3% от разговоров. При том же темпе к концу месяца будет около 93 целевых.",
   recommendations: [
     {
       title: "Утреннее окно 09:00–10:30 — лучший дозвон",
-      body: "Конверсия в этом окне 29% против 23% в среднем за день. Если перенести сюда пятую часть оставшихся звонков, до конца месяца получим примерно на 18 целевых больше — без дополнительных затрат.",
-      effect: "+18 целевых",
+      body: "Конверсия в этом окне 4% против 3% в среднем за день. Если перенести сюда пятую часть оставшихся звонков, до конца месяца получим примерно на 3 целевых больше — без дополнительных затрат.",
+      effect: "+3 целевых",
     },
     {
       title: "Больше тёплых контактов в базе",
-      body: "Тёплая база даёт конверсию 38%, холодная — 8%. Если заменить 226 холодных контактов тёплыми, за тот же рабочий день специалист получит примерно на 44 целевых больше.",
-      effect: "+44 целевых",
+      body: "Тёплая база даёт конверсию 6%, холодная — 2%. Если до конца месяца заменить половину оставшихся контактов — 1 130 холодных на тёплые, специалист получит примерно на 29 целевых больше.",
+      effect: "+29 целевых",
     },
   ],
 };
 outboundAnalytics["outbound-fte"] = {
   ...outboundAnalytics["outbound-q2"],
+  insights: [
+    ...outboundAnalytics["outbound-q2"].insights.slice(0, 2),
+    {
+      severity: "low",
+      title: "Региональная карта дозвона: Поволжье и Урал — топ",
+      body: "В этих регионах уровень дозвона 78–82% — заметно выше среднего по кампании (65%).",
+      suggestion: "Усилить долю этих регионов в следующей базе: больше разговоров за те же часы.",
+    },
+    {
+      severity: "ok",
+      title: "Темп держится по норме — 226 контактов в день",
+      body: "За 11 рабочих дней обработано 2 486 контактов из 4 746. Оставшиеся 2 260 специалист пройдёт за 10 рабочих дней — кампания закончится в срок.",
+    },
+  ],
   benchmarks: {
     ...outboundAnalytics["outbound-q2"].benchmarks,
-    items: outboundAnalytics["outbound-q2"].benchmarks.items.map((b) =>
-      b.metric.startsWith("Стоимость лида")
-        ? { ...b, you: FTE_COST_PER_TARGET }
-        : b.you === 68 && b.unit === "%"
-        ? { ...b, you: 65 }
-        : b
-    ),
+    // конверсию и стоимость лида с отраслью не сравниваем: медиана — по тёплым базам
+    items: outboundAnalytics["outbound-q2"].benchmarks.items
+      .filter((b) => b.metric !== "Конверсия" && !b.metric.startsWith("Стоимость лида"))
+      .map((b) => (b.metric === "Уровень дозвона" ? { ...b, you: 65, tooltip: "Доля контактов, до которых удалось дозвониться" } : b)),
   },
-  whatIfBase: { contacts: 4500, operators: 1, hotShare: 50, fteRate: true },
+  whatIfBase: { contacts: 4500, operators: 1, hotShare: 25, fteRate: true },
 };
 
 // ── Нейроассистент на исходящие звонки ──

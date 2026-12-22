@@ -109,7 +109,7 @@ export function OutboundCallsTab({ serviceId }: { serviceId: string }) {
   const serviceCalls = buildDemoOutboundJournal(
     outboundCalls.filter((c) => c.serviceId === callsServiceId),
     now,
-    nps ? [46, 65] : fte ? [15, 65] : [30, 62]
+    nps ? [46, 65] : fte ? [2, 65] : [30, 62]
   )
     // кампания специалиста идёт 15 дней — звонков раньше старта в журнале нет
     .filter((c) => {

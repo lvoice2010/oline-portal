@@ -328,6 +328,8 @@ function WhatIfSimulatorOutbound({
   // Расчёт прогноза
   // Выделенный специалист: 226 контактов в день × 21 рабочий день, дозвон 65%
   const reachedPct = fteRate ? 65 : BASE_RATES.reachedPct;
+  const hotConversion = fteRate ? 6 : BASE_RATES.hotConversion;
+  const coldConversion = fteRate ? 2 : BASE_RATES.coldConversion;
   const capacity = operators * (fteRate ? 226 * 21 : BASE_RATES.contactPerOperatorMax);
   const actualContacts = Math.min(contacts, capacity);
   const overCapacity = contacts > capacity;
@@ -335,9 +337,9 @@ function WhatIfSimulatorOutbound({
   const hotContacts = (actualContacts * hotShare) / 100;
   const coldContacts = actualContacts - hotContacts;
   const hotTargets =
-    (hotContacts * reachedPct * BASE_RATES.hotConversion) / 10000;
+    (hotContacts * reachedPct * hotConversion) / 10000;
   const coldTargets =
-    (coldContacts * reachedPct * BASE_RATES.coldConversion) / 10000;
+    (coldContacts * reachedPct * coldConversion) / 10000;
   const targets = Math.round(hotTargets + coldTargets);
   const conversion = reached > 0 ? (targets / reached) * 100 : 0;
   const spend = fteRate ? fteMonthlyCost(operators) : operators * BASE_RATES.costPerOperator;
@@ -478,7 +480,7 @@ function WhatIfSimulatorOutbound({
               <p>
                 <strong>Сценарий рискованный.</strong> ROI {roi}% — экономика
                 почти не окупается. Главная причина: слишком высокая доля
-                холодной базы ({100 - hotShare}%) с конверсией 8%. Снизьте холод
+                холодной базы ({100 - hotShare}%) с конверсией {coldConversion}%. Снизьте холод
                 или прогрейте её email-цепочкой перед обзвоном.
               </p>
             )}
