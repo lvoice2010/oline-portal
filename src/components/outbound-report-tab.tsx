@@ -23,7 +23,7 @@ import {
 } from "recharts";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { outboundReports, type OutboundReport } from "@/lib/mock-data";
+import { outboundReports, REVENUE_PER_TARGET, type OutboundReport } from "@/lib/mock-data";
 import { outboundCampaignDates } from "@/lib/demo-clock";
 
 const NAVY = "#1F5240";
@@ -184,6 +184,17 @@ export function OutboundReportTab({ serviceId }: { serviceId: string }) {
           <ShieldCheck size={12} className="mt-0.5 shrink-0 text-emerald-600" />
           {report.campaign.statusNote}
         </p>
+        {!nps && report.campaign.spend && (
+          <p className="mt-1.5 flex items-start gap-1.5 text-[11px] text-navy/55">
+            <Wallet size={12} className="mt-0.5 shrink-0 text-emerald-600" />
+            <span>
+              ROI = (выручка − затраты) ÷ затраты. Выручка{" "}
+              {rub(report.campaign.leads * REVENUE_PER_TARGET)}: {report.campaign.leads.toLocaleString("ru-RU")}{" "}
+              целевых × {rub(REVENUE_PER_TARGET)} средней выручки с целевого. Затраты{" "}
+              {rub(report.campaign.spend)}: {report.campaign.spendNote}.
+            </span>
+          </p>
+        )}
       </Card>
 
       {/* 2. ВОРОНКА ДОЗВОНА + КАЧЕСТВО — 2 блока */}

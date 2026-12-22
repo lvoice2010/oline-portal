@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { outboundAnalytics, type ReportTone } from "@/lib/mock-data";
+import { outboundAnalytics, outboundReports, fteMonthlyCost, REVENUE_PER_TARGET, type ReportTone } from "@/lib/mock-data";
 import { outboundCampaignDates } from "@/lib/demo-clock";
 
 const SEVERITY_STYLE = {
@@ -285,6 +285,8 @@ export function OutboundAnalyticsTab({ serviceId }: { serviceId: string }) {
         baseContacts={a.whatIfBase.contacts}
         baseOperators={a.whatIfBase.operators}
         baseHotShare={a.whatIfBase.hotShare}
+        fteRate={a.whatIfBase.fteRate ?? false}
+        currentRoi={outboundReports[serviceId]?.campaign.roi ?? 0}
       />
     </div>
   );
@@ -296,7 +298,7 @@ const BASE_RATES = {
   reachedPct: 68,            // дозвон
   hotConversion: 38,         // конверсия тёплой
   coldConversion: 8,         // конверсия холодной
-  revenuePerTarget: 1500,    // ₽ выручки с одного целевого
+  revenuePerTarget: REVENUE_PER_TARGET, // ₽ выручки с одного целевого
   costPerOperator: 95000,    // ₽/мес на оператора
   contactPerOperatorMax: 4500, // макс контактов на оператора в месяц
 };
@@ -305,10 +307,14 @@ function WhatIfSimulatorOutbound({
   baseContacts,
   baseOperators,
   baseHotShare,
+  fteRate,
+  currentRoi,
 }: {
   baseContacts: number;
   baseOperators: number;
   baseHotShare: number;
+  fteRate: boolean;
+  currentRoi: number;
 }) {
   const [contacts, setContacts] = React.useState(baseContacts);
   const [operators, setOperators] = React.useState(baseOperators);
@@ -332,7 +338,7 @@ function WhatIfSimulatorOutbound({
     (coldContacts * BASE_RATES.reachedPct * BASE_RATES.coldConversion) / 10000;
   const targets = Math.round(hotTargets + coldTargets);
   const conversion = reached > 0 ? (targets / reached) * 100 : 0;
-  const spend = operators * BASE_RATES.costPerOperator;
+  const spend = fteRate ? fteMonthlyCost(operators) : operators * BASE_RATES.costPerOperator;
   const revenue = targets * BASE_RATES.revenuePerTarget;
   const cpl = targets > 0 ? Math.round(spend / targets) : 0;
   const roi = spend > 0 ? Math.round(((revenue - spend) / spend) * 100) : 0;
@@ -381,7 +387,7 @@ function WhatIfSimulatorOutbound({
         <SliderInput
           label="Состав команды"
           unit="операторов"
-          min={2}
+          min={Math.min(2, baseOperators)}
           max={10}
           step={1}
           value={operators}
@@ -451,7 +457,8 @@ function WhatIfSimulatorOutbound({
           <div className="min-w-0 flex-1">
             {roi >= 200 ? (
               <p>
-                <strong>Сильный сценарий.</strong> ROI {roi}% — выше текущей кампании (285%).
+                <strong>Сильный сценарий.</strong> ROI {roi}% — {roi >= currentRoi ? "не ниже" : "ниже"} текущей
+                кампании ({currentRoi}%).
                 {hotShare >= 30 &&
                   " Доля горячих ≥30% — это правильное направление."}
                 {overCapacity &&

@@ -193,8 +193,8 @@ export const connectedServices: ConnectedService[] = [
     name: "Исходящая на выделенных специалистах",
     billingNote: "Выделенные специалисты (FTE)",
     stage: "active",
-    metricLabel: "Целевых за месяц",
-    metricValue: "1 180",
+    metricLabel: "Целевых за кампанию",
+    metricValue: "915",
     usage: { label: "Чел-часов в этом месяце", used: 96, limit: 168, unit: "чел-ч" },
     extraMetrics: [
       {
@@ -206,13 +206,13 @@ export const connectedServices: ConnectedService[] = [
       },
       {
         label: "Звонков/час",
-        value: "18",
+        value: "31",
         tone: "neutral",
         tooltip: "Среднее число звонков, которые специалист делает за час работы.",
       },
       {
         label: "Конверсия",
-        value: "22%",
+        value: "23.4%",
         tone: "ok",
         tooltip: "Доля дозвонившихся, сделавших целевое действие.",
       },
@@ -916,7 +916,7 @@ export const catalogServices: CatalogService[] = [
     name: "Исходящая на выделенных специалистах",
     description: "Обзвон силами закреплённой команды с оплатой по часам — специалисты погружены в ваш продукт и скрипт.",
     category: "исход",
-    price: "от 160 000 ₽/мес (пакет 168 чел-ч)",
+    price: "от 110 880 ₽/мес (пакет 168 чел-ч)",
     features: [
       "Закреплённые операторы под ваш проект",
       "Оплата по часам — пакет чел-часов в месяц",
@@ -2851,7 +2851,9 @@ export type OutboundReport = {
     statusNote: string;      // "успеем в срок ✓"
     leads: number;           // 1 020
     costPerLead: number;     // 850
-    roi: number;             // 285 (в %)
+    roi: number;             // % — считается функцией campaignRoi, не вписывается вручную
+    spend?: number;          // ₽ — затраты клиента на кампанию на сегодня
+    spendNote?: string;      // из чего сложились затраты
     // Окно демо-часов: сколько дней кампании прошло / осталось и сколько в ней недель.
     // Не задано — 13-недельная кампания (63 дня прошло, 26 осталось).
     demoWindow?: { pastDays: number; futureDays: number; weeks: number };
@@ -2971,6 +2973,23 @@ export type OutboundReport = {
   }[];
 };
 
+// Средняя выручка клиента с одного целевого действия, ₽ — допущение, единое для
+// отчётов, аналитики по сегментам и симулятора.
+export const REVENUE_PER_TARGET = 1500;
+
+// Выделенный специалист: 560 ₽/час, пакет 168 часов в месяц, плюс менеджмент —
+// 15% от стоимости часов, но не меньше 16 800 ₽ в месяц.
+export const FTE_RATE = { hour: 560, hoursPerMonth: 168, managementShare: 0.15, managementMin: 16800 };
+export function fteMonthlyCost(specialists: number): number {
+  const hours = specialists * FTE_RATE.hoursPerMonth * FTE_RATE.hour;
+  return hours + Math.max(Math.round(hours * FTE_RATE.managementShare), FTE_RATE.managementMin);
+}
+
+// ROI = (выручка − затраты) ÷ затраты × 100%
+export function campaignRoi(targets: number, spend: number): number {
+  return Math.round(((targets * REVENUE_PER_TARGET - spend) / spend) * 100);
+}
+
 export const outboundReports: Record<string, OutboundReport> = {
   "outbound-q2": {
     campaign: {
@@ -2984,9 +3003,11 @@ export const outboundReports: Record<string, OutboundReport> = {
       pacePerDay: 260,
       onTrack: true,
       statusNote: "успеваем в срок — запас 0 дней при текущем темпе",
-      leads: 1020,
+      leads: 915,
       costPerLead: 850,
-      roi: 285,
+      spend: 777750,
+      spendNote: "915 целевых по 850 ₽",
+      roi: campaignRoi(915, 777750),
     },
     funnel: {
       contactsProcessed: 5750,
@@ -3111,7 +3132,7 @@ export const outboundReports: Record<string, OutboundReport> = {
       { metric: "База контактов",       prev: "9 800",  curr: "12 500", delta: "+27%",  tone: "up" },
       { metric: "Дозвон",                prev: "64%",    curr: "68%",    delta: "+4 п.п.", tone: "up" },
       { metric: "Конверсия",             prev: "19.2%",  curr: "23.4%",  delta: "+4.2 п.п.", tone: "up" },
-      { metric: "Целевых действий",      prev: "1 205",  curr: "1 020 + прогноз 1 380", delta: "прогноз ×2", tone: "up" },
+      { metric: "Целевых действий",      prev: "1 205",  curr: "915, прогноз 1 375", delta: "+14% к концу", tone: "up" },
       { metric: "Стоимость лида",        prev: "980 ₽",  curr: "850 ₽",  delta: "−13%",  tone: "ok" },
       { metric: "Соответствие скрипту",  prev: "87%",    curr: "91%",    delta: "+4 п.п.", tone: "up" },
     ],
@@ -3124,8 +3145,8 @@ export const outboundReports: Record<string, OutboundReport> = {
       },
       {
         label: "Целевых до конца кампании",
-        value: "≈ 1 700",
-        note: "1 020 уже + 680 прогноз — превысим итог прошлой кампании на 41%",
+        value: "≈ 1 375",
+        note: "915 уже + 460 прогноз — превысим итог прошлой кампании на 14%",
         tone: "ok",
       },
       {
@@ -3142,22 +3163,22 @@ export const outboundReports: Record<string, OutboundReport> = {
       },
     ],
     insight:
-      "За 9 недель команда сделала 5 750 попыток дозвона при темпе 260/день. Конверсия 23.4% — лучший результат за 3 кампании. Тёплая база и возвраты дали 770 из 1 020 целевых. Стоимость лида 850 ₽ — на 13% ниже прошлой кампании.",
+      "За 9 недель команда обработала 5 750 контактов базы. Конверсия 23.4% — лучший результат за 3 кампании. Лучше всего откликается тёплая база — конверсия 38%. Стоимость лида 850 ₽ — на 13% ниже прошлой кампании.",
     recommendations: [
       {
         title: "Утреннее окно 09:00–10:30 — лучший дозвон",
         body: "Конверсия в этом окне +35% к среднему дню (29% vs 23%). Перераспределение 20% звонков с послеобеденного слота даст ≈ +60 целевых за оставшийся месяц. Скрипт уже готов, команда обучена.",
-        effect: "+60 целевых · ROI +27 000 ₽",
+        effect: "+60 целевых · выручка +90 000 ₽",
       },
       {
         title: "Обновление скрипта по возражению «дорого»",
         body: "Возражение «дорого» составляет 27% всех отказов и сейчас отрабатывается в 38% случаев — у рыночного среднего 52%. Подготовка блока «3 преимущества vs цена» с готовыми кейсами поднимет до 50% и даст +30 целевых до конца кампании.",
-        effect: "+30 целевых · ROI +14 000 ₽",
+        effect: "+30 целевых · выручка +45 000 ₽",
       },
       {
         title: "Пополнение тёплой базы из реактивации",
         body: "Тёплая база даёт 38% конверсии vs 8% у холодной — разница в 4.7×. Расширение тёплой базы на 500 контактов из реактивации спящих клиентов 2024–2025 даст +190 целевых при той же команде.",
-        effect: "+190 целевых · рост выручки на 17%",
+        effect: "+190 целевых · рост выручки на 21%",
       },
     ],
   },
@@ -3214,6 +3235,7 @@ export type OutboundAnalytics = {
     contacts: number;
     operators: number;
     hotShare: number;
+    fteRate?: boolean; // считать затраты по ставке выделенного специалиста
   };
 };
 
@@ -3288,10 +3310,10 @@ export const outboundAnalytics: Record<string, OutboundAnalytics> = {
         label: "ROI",
         unit: "%",
         values: [
-          { campaign: "Опрос NPS", value: 198 },
-          { campaign: "Допродажи", value: 232 },
-          { campaign: "Реактивация", value: 241 },
-          { campaign: "Текущая", value: 285 },
+          { campaign: "Опрос NPS", value: 39 },
+          { campaign: "Допродажи", value: 53 },
+          { campaign: "Реактивация", value: 53 },
+          { campaign: "Текущая", value: 76 },
         ],
         trendTone: "up",
       },
@@ -5747,15 +5769,33 @@ export const serviceReports: Record<string, ServiceReport> = {
 
 // ── Исходящая на выделенных специалистах (FTE) ──
 // Отчёт, аналитика и журнал вызовов — те же, что у проектной исходящей
-// (переиспользуем данные); у отчёта меняем только название кампании.
+// (переиспользуем данные); свои — название и экономика: 63 дня кампании =
+// 2 месячных пакета одного специалиста (110 880 ₽ каждый).
+const FTE_SPEND = 2 * fteMonthlyCost(1);
+const FTE_COST_PER_TARGET = Math.round(FTE_SPEND / 915);
 outboundReports["outbound-fte"] = {
   ...outboundReports["outbound-q2"],
   campaign: {
     ...outboundReports["outbound-q2"].campaign,
     name: "Исходящая на выделенных специалистах",
+    costPerLead: FTE_COST_PER_TARGET,
+    spend: FTE_SPEND,
+    spendNote: "2 месяца по 110 880 ₽ (168 часов × 560 ₽ + менеджмент 16 800 ₽)",
+    roi: campaignRoi(915, FTE_SPEND),
   },
+  insight:
+    `За 9 недель специалист обработал 5 750 контактов базы и получил 915 целевых. Конверсия 23.4% от разговоров, лучше всего откликается тёплая база — 38%. Одно целевое обходится в ${FTE_COST_PER_TARGET} ₽: два месяца работы по 110 880 ₽ на 915 целевых.`,
 };
-outboundAnalytics["outbound-fte"] = outboundAnalytics["outbound-q2"];
+outboundAnalytics["outbound-fte"] = {
+  ...outboundAnalytics["outbound-q2"],
+  benchmarks: {
+    ...outboundAnalytics["outbound-q2"].benchmarks,
+    items: outboundAnalytics["outbound-q2"].benchmarks.items.map((b) =>
+      b.metric.startsWith("Стоимость лида") ? { ...b, you: FTE_COST_PER_TARGET } : b
+    ),
+  },
+  whatIfBase: { ...outboundAnalytics["outbound-q2"].whatIfBase, contacts: 3000, operators: 1, fteRate: true },
+};
 
 // ── Нейроассистент на исходящие звонки ──
 // 4-недельная кампания: прошло 21 день, осталось 7. Числа сходятся:
@@ -5775,7 +5815,9 @@ outboundReports["outbound-ai"] = {
     statusNote: "успеваем в срок — при текущем темпе оставшиеся 5 700 контактов пройдём за 7 дней",
     leads: 1830,
     costPerLead: 108,
-    roi: 610,
+    spend: 197640,
+    spendNote: "14 640 минут по 13,5 ₽",
+    roi: campaignRoi(1830, 197640),
     demoWindow: { pastDays: 21, futureDays: 7, weeks: 4 },
   },
   funnel: {
