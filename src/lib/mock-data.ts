@@ -194,8 +194,8 @@ export const connectedServices: ConnectedService[] = [
     billingNote: "Выделенные специалисты (FTE)",
     stage: "active",
     metricLabel: "Целевых за кампанию",
-    metricValue: "915",
-    usage: { label: "Чел-часов в этом месяце", used: 96, limit: 168, unit: "чел-ч" },
+    metricValue: "378",
+    usage: { label: "Чел-часов в этом месяце", used: 88, limit: 168, unit: "чел-ч" },
     extraMetrics: [
       {
         label: "FTE",
@@ -206,7 +206,7 @@ export const connectedServices: ConnectedService[] = [
       },
       {
         label: "Звонков/час",
-        value: "31",
+        value: "28",
         tone: "neutral",
         tooltip: "Среднее число звонков, которые специалист делает за час работы.",
       },
@@ -5768,33 +5768,87 @@ export const serviceReports: Record<string, ServiceReport> = {
 };
 
 // ── Исходящая на выделенных специалистах (FTE) ──
-// Отчёт, аналитика и журнал вызовов — те же, что у проектной исходящей
-// (переиспользуем данные); свои — название и экономика: 63 дня кампании =
-// 2 месячных пакета одного специалиста (110 880 ₽ каждый).
-const FTE_SPEND = 2 * fteMonthlyCost(1);
-const FTE_COST_PER_TARGET = Math.round(FTE_SPEND / 915);
+// Один специалист. Норма: 480 минут в день; 65% контактов — разговор по 3 минуты,
+// 35% — недозвон по 30 секунд. На контакт 2,125 мин → 226 контактов в день.
+// Пакет 168 часов = 21 рабочий день: 11 прошло (88 часов), 10 осталось.
+const FTE_DAY = Math.round(480 / (0.65 * 3 + 0.35 * 0.5)); // 226
+const FTE_DONE = FTE_DAY * 11; // 2 486
+const FTE_REACHED = Math.round(FTE_DONE * 0.65); // 1 616
+const FTE_TARGETS = Math.round(FTE_REACHED * 0.234); // 378
+const FTE_SPEND = Math.round((fteMonthlyCost(1) * 88) / FTE_RATE.hoursPerMonth); // 58 080
+const FTE_COST_PER_TARGET = Math.round(FTE_SPEND / FTE_TARGETS); // 154
 outboundReports["outbound-fte"] = {
   ...outboundReports["outbound-q2"],
   campaign: {
     ...outboundReports["outbound-q2"].campaign,
     name: "Исходящая на выделенных специалистах",
+    baseTotal: FTE_DAY * 21,
+    baseProcessed: FTE_DONE,
+    daysLeft: 15,
+    pacePerDay: FTE_DAY,
+    statusNote:
+      "успеваем в срок: 2 260 контактов — это 10 рабочих дней одного специалиста по 226 в день",
+    leads: FTE_TARGETS,
     costPerLead: FTE_COST_PER_TARGET,
     spend: FTE_SPEND,
-    spendNote: "2 месяца по 110 880 ₽ (168 часов × 560 ₽ + менеджмент 16 800 ₽)",
-    roi: campaignRoi(915, FTE_SPEND),
+    spendNote:
+      "отработано 88 из 168 часов, месяц стоит 110 880 ₽ (168 ч × 560 ₽ + менеджмент 16 800 ₽)",
+    roi: campaignRoi(FTE_TARGETS, FTE_SPEND),
+    demoWindow: { pastDays: 15, futureDays: 15, weeks: 5 },
   },
+  funnel: {
+    contactsProcessed: FTE_DONE,
+    totalAttempts: FTE_DONE,
+    attemptsPerContact: 1, // один круг обзвона
+    reached: FTE_REACHED,
+    reachedPct: 65,
+    notReached: FTE_DONE - FTE_REACHED,
+    notReachedPct: 35,
+    inProgress: 0,
+    reachedByAttempt: { first: FTE_REACHED, second: 0, third: 0 },
+    targets: FTE_TARGETS,
+    conversionPct: 23.4,
+  },
+  quality: { ...outboundReports["outbound-q2"].quality, avgTalkTime: "3 мин" },
+  weeklyDynamics: [
+    { week: "Нед 1", attempts: 1130, reached: 735, targets: 172 },
+    { week: "Нед 2", attempts: 1130, reached: 735, targets: 172,
+      forecastAttempts: 1130, forecastReached: 735, forecastTargets: 172 },
+    { week: "Нед 3", attempts: null, reached: null, targets: null,
+      forecastAttempts: 1130, forecastReached: 735, forecastTargets: 172 },
+    { week: "Нед 4", attempts: null, reached: null, targets: null,
+      forecastAttempts: 1130, forecastReached: 735, forecastTargets: 172 },
+    { week: "Нед 5", attempts: null, reached: null, targets: null,
+      forecastAttempts: 226, forecastReached: 147, forecastTargets: 34 },
+  ],
   insight:
-    `За 9 недель специалист обработал 5 750 контактов базы и получил 915 целевых. Конверсия 23.4% от разговоров, лучше всего откликается тёплая база — 38%. Одно целевое обходится в ${FTE_COST_PER_TARGET} ₽: два месяца работы по 110 880 ₽ на 915 целевых.`,
+    "За половину месяца специалист обработал 2 486 контактов — по 226 в день — и получил 378 целевых. Дозвон 65%, конверсия 23.4% от разговоров. При том же темпе к концу месяца будет около 720 целевых.",
+  recommendations: [
+    {
+      title: "Утреннее окно 09:00–10:30 — лучший дозвон",
+      body: "Конверсия в этом окне 29% против 23% в среднем за день. Если перенести сюда пятую часть оставшихся звонков, до конца месяца получим примерно на 18 целевых больше — без дополнительных затрат.",
+      effect: "+18 целевых",
+    },
+    {
+      title: "Больше тёплых контактов в базе",
+      body: "Тёплая база даёт конверсию 38%, холодная — 8%. Если заменить 226 холодных контактов тёплыми, за тот же рабочий день специалист получит примерно на 44 целевых больше.",
+      effect: "+44 целевых",
+    },
+  ],
 };
 outboundAnalytics["outbound-fte"] = {
   ...outboundAnalytics["outbound-q2"],
   benchmarks: {
     ...outboundAnalytics["outbound-q2"].benchmarks,
     items: outboundAnalytics["outbound-q2"].benchmarks.items.map((b) =>
-      b.metric.startsWith("Стоимость лида") ? { ...b, you: FTE_COST_PER_TARGET } : b
+      b.metric.startsWith("Стоимость лида")
+        ? { ...b, you: FTE_COST_PER_TARGET }
+        : b.you === 68 && b.unit === "%"
+        ? { ...b, you: 65 }
+        : b
     ),
   },
-  whatIfBase: { ...outboundAnalytics["outbound-q2"].whatIfBase, contacts: 3000, operators: 1, fteRate: true },
+  whatIfBase: { contacts: 4500, operators: 1, hotShare: 50, fteRate: true },
 };
 
 // ── Нейроассистент на исходящие звонки ──

@@ -103,12 +103,21 @@ export function OutboundCallsTab({ serviceId }: { serviceId: string }) {
   const callsServiceId = serviceId === "outbound-fte" ? "outbound-q2" : serviceId;
   // Опрос NPS: «целевое» = опрос пройден; доли — как в отчёте по волне
   const nps = serviceId === "outbound-nps";
+  // Выделенный специалист: все звонки делает один человек, в один круг
+  const fte = serviceId === "outbound-fte";
   const now = new Date();
   const serviceCalls = buildDemoOutboundJournal(
     outboundCalls.filter((c) => c.serviceId === callsServiceId),
     now,
-    nps ? [46, 65] : [30, 62]
-  );
+    nps ? [46, 65] : fte ? [15, 65] : [30, 62]
+  )
+    // кампания специалиста идёт 15 дней — звонков раньше старта в журнале нет
+    .filter((c) => {
+      if (!fte) return true;
+      const [dd, mm, yy] = c.date.split(".").map(Number);
+      return new Date(yy, mm - 1, dd) >= new Date(now.getFullYear(), now.getMonth(), now.getDate() - 15);
+    })
+    .map((c, _i, all) => (fte ? { ...c, operator: all[0].operator, attempt: 1 as const } : c));
   const days = period === "today" ? 1 : period === "week" ? 7 : period === "month" ? 31 : null;
   const cutoff = days !== null ? new Date(now.getTime() - days * 86400000) : null;
   const fromDate = period === "custom" && customFrom ? new Date(customFrom) : null;

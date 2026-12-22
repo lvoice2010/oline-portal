@@ -73,6 +73,8 @@ export function OutboundReportTab({ serviceId }: { serviceId: string }) {
   const barInProgress = takenIntoWork > 0 ? (inProgress / takenIntoWork) * 100 : 0;
   const inProgressPct = Math.round(barInProgress);
   const nps = report.nps;
+  // Один круг обзвона: без повторных попыток и контактов «в процессе»
+  const singlePass = report.funnel.attemptsPerContact === 1;
   const totalReachedByAttempt =
     report.funnel.reachedByAttempt.first +
     report.funnel.reachedByAttempt.second +
@@ -211,8 +213,9 @@ export function OutboundReportTab({ serviceId }: { serviceId: string }) {
             <span className="text-xs text-navy/55">контактов в работе</span>
           </p>
           <p className="mt-0.5 text-[11px] text-navy/55 tabular-nums">
-            обработано {processedNum.toLocaleString("ru-RU")} ({processedPct}%) · в
-            процессе {inProgress.toLocaleString("ru-RU")}
+            {singlePass
+              ? "все обработаны, один круг обзвона"
+              : `обработано ${processedNum.toLocaleString("ru-RU")} (${processedPct}%) · в процессе ${inProgress.toLocaleString("ru-RU")}`}
           </p>
 
           {/* Стек-бар: дозвон + нет дозвона + в процессе (ещё в кругах обзвона) */}
@@ -240,12 +243,14 @@ export function OutboundReportTab({ serviceId }: { serviceId: string }) {
             <span className="inline-flex items-center gap-1">
               <span className="h-2 w-2 rounded-full bg-rose-400" /> нет дозвона
             </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-amber-400" /> в процессе
-            </span>
+            {!singlePass && (
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-full bg-amber-400" /> в процессе
+              </span>
+            )}
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-3">
+          <div className={cn("mt-4 grid gap-3", singlePass ? "grid-cols-2" : "grid-cols-3")}>
             <div className="rounded-card border border-emerald-200 bg-emerald-50/50 p-3">
               <div className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-emerald-500" />
@@ -271,10 +276,10 @@ export function OutboundReportTab({ serviceId }: { serviceId: string }) {
                 {notReachedPct}%
               </p>
               <p className="text-[11px] text-navy/55 tabular-nums">
-                {notReachedNum.toLocaleString("ru-RU")} · после 3 попыток
+                {notReachedNum.toLocaleString("ru-RU")} · {singlePass ? "занято или не ответили" : "после 3 попыток"}
               </p>
             </div>
-            <div className="rounded-card border border-amber-200 bg-amber-50/50 p-3">
+            {!singlePass && <div className="rounded-card border border-amber-200 bg-amber-50/50 p-3">
               <div className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-amber-400" />
                 <p className="text-[11px] font-medium uppercase tracking-wider text-amber-700">
@@ -287,11 +292,11 @@ export function OutboundReportTab({ serviceId }: { serviceId: string }) {
               <p className="text-[11px] text-navy/55 tabular-nums">
                 ещё в обзвоне · {inProgressPct}%
               </p>
-            </div>
+            </div>}
           </div>
 
           {/* На какой попытке дозвонились */}
-          <div className="mt-4 rounded-card border border-navy/[0.06] bg-navy-50/40 p-3">
+          {!singlePass && <div className="mt-4 rounded-card border border-navy/[0.06] bg-navy-50/40 p-3">
             <p className="text-[11px] font-medium uppercase tracking-wider text-navy/55">
               Дозвон по попыткам
             </p>
@@ -332,7 +337,7 @@ export function OutboundReportTab({ serviceId }: { serviceId: string }) {
                 );
               })}
             </div>
-          </div>
+          </div>}
 
           {/* Конверсия в цель */}
           <div className="mt-4 rounded-card border border-copper/30 bg-copper/[0.06] p-3">
@@ -366,7 +371,7 @@ export function OutboundReportTab({ serviceId }: { serviceId: string }) {
             <QualityRow
               label="Среднее время разговора"
               value={report.quality.avgTalkTime}
-              hint="норма 2:30"
+              hint="норма до 3:00"
             />
             <QualityRow
               label="Время до результата"

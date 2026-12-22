@@ -326,16 +326,18 @@ function WhatIfSimulatorOutbound({
     hotShare === baseHotShare;
 
   // Расчёт прогноза
-  const capacity = operators * BASE_RATES.contactPerOperatorMax;
+  // Выделенный специалист: 226 контактов в день × 21 рабочий день, дозвон 65%
+  const reachedPct = fteRate ? 65 : BASE_RATES.reachedPct;
+  const capacity = operators * (fteRate ? 226 * 21 : BASE_RATES.contactPerOperatorMax);
   const actualContacts = Math.min(contacts, capacity);
   const overCapacity = contacts > capacity;
-  const reached = Math.round(actualContacts * (BASE_RATES.reachedPct / 100));
+  const reached = Math.round(actualContacts * (reachedPct / 100));
   const hotContacts = (actualContacts * hotShare) / 100;
   const coldContacts = actualContacts - hotContacts;
   const hotTargets =
-    (hotContacts * BASE_RATES.reachedPct * BASE_RATES.hotConversion) / 10000;
+    (hotContacts * reachedPct * BASE_RATES.hotConversion) / 10000;
   const coldTargets =
-    (coldContacts * BASE_RATES.reachedPct * BASE_RATES.coldConversion) / 10000;
+    (coldContacts * reachedPct * BASE_RATES.coldConversion) / 10000;
   const targets = Math.round(hotTargets + coldTargets);
   const conversion = reached > 0 ? (targets / reached) * 100 : 0;
   const spend = fteRate ? fteMonthlyCost(operators) : operators * BASE_RATES.costPerOperator;
