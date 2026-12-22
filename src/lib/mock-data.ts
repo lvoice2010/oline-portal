@@ -256,7 +256,7 @@ export const connectedServices: ConnectedService[] = [
       },
       {
         label: "Конверсия",
-        value: "23.4%",
+        value: "3%",
         tone: "ok",
         tooltip:
           "Доля результативных контактов: целевое действие (согласие, продажа, лид) от общего числа разговоров.",
@@ -429,7 +429,7 @@ export const connectedServices: ConnectedService[] = [
     billingNote: "Оплата по факту использования",
     stage: "active",
     metricLabel: "Согласий за кампанию",
-    metricValue: "1 830",
+    metricValue: "275",
     usage: {
       label: "Минуты разговоров в этом месяце",
       used: 9820,
@@ -445,16 +445,16 @@ export const connectedServices: ConnectedService[] = [
       },
       {
         label: "Конверсия",
-        value: "20%",
+        value: "3%",
         tone: "ok",
         tooltip: "Доля разговоров, закончившихся согласием на предложение.",
       },
       {
         label: "Цена согласия",
-        value: "108 ₽",
+        value: "719 ₽",
         tone: "ok",
         tooltip:
-          "Стоимость одного целевого действия: оплата минут разговора, делённая на число согласий. У операторской кампании — 850 ₽.",
+          "Стоимость одного целевого действия: оплата минут разговора, делённая на число согласий. У операторской кампании — 1 026 ₽.",
       },
     ],
     submittedAt: "08.09.2026",
@@ -1239,7 +1239,7 @@ export const scriptRecommendations = [
 export const analyticsEvents = [
   { date: "16.05.2026", text: "Резкий рост тематики «возврат средств»: +23% за неделю." },
   { date: "12.05.2026", text: "ASA вышел за SLA в окне 14:00–15:00 14.05 — пиковая нагрузка." },
-  { date: "05.05.2026", text: "Конверсия исходящей кампании выросла до 23.4% (+2.1 п.п.)." },
+  { date: "05.05.2026", text: "Конверсия исходящей кампании выросла до 3% (+0,4 п.п.)." },
 ];
 
 export const soonAnalytics = [
@@ -3003,11 +3003,11 @@ export const outboundReports: Record<string, OutboundReport> = {
       pacePerDay: 260,
       onTrack: true,
       statusNote: "успеваем в срок — запас 0 дней при текущем темпе",
-      leads: 915,
-      costPerLead: 850,
-      spend: 777750,
-      spendNote: "915 целевых по 850 ₽",
-      roi: campaignRoi(915, 777750),
+      leads: 117, // 3% от 3 900 разговоров
+      costPerLead: 1026,
+      spend: 120000,
+      spendNote: "2 месяца кампании по 60 000 ₽",
+      roi: campaignRoi(117, 120000),
     },
     funnel: {
       contactsProcessed: 5750,
@@ -3023,8 +3023,8 @@ export const outboundReports: Record<string, OutboundReport> = {
         second: 1100,
         third: 700,
       },
-      targets: 915,
-      conversionPct: 23.4,
+      targets: 117,
+      conversionPct: 3,
     },
     quality: {
       avgTalkTime: "2 мин 45 сек",
@@ -3052,40 +3052,7 @@ export const outboundReports: Record<string, OutboundReport> = {
       { name: "Нет полномочий решать", count: 52, pct: 7, resolveRate: 18 },
       { name: "Прочее", count: 38, pct: 5, resolveRate: 0 },
     ],
-    baseSegments: [
-      {
-        name: "Тёплая база",
-        contacts: 1250,
-        conversionPct: 38,
-        targets: 470,
-        costPerLead: 420,
-        tone: "ok",
-      },
-      {
-        name: "Возвраты к покупке",
-        contacts: 950,
-        conversionPct: 32,
-        targets: 304,
-        costPerLead: 480,
-        tone: "ok",
-      },
-      {
-        name: "Холодная база",
-        contacts: 2100,
-        conversionPct: 8,
-        targets: 168,
-        costPerLead: 1850,
-        tone: "warn",
-      },
-      {
-        name: "Опрос NPS",
-        contacts: 800,
-        conversionPct: 56,
-        targets: 448,
-        costPerLead: 220,
-        tone: "ok",
-      },
-    ],
+    baseSegments: [],
     heatmap: {
       days: ["Пн", "Вт", "Ср", "Чт", "Пт"],
       hours: ["09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"],
@@ -3098,44 +3065,29 @@ export const outboundReports: Record<string, OutboundReport> = {
         [58, 72, 76, 70, 60, 65, 72, 68, 60, 48, 36, 25],   // Пт
       ],
     },
-    operators: [
-      { name: "Иванова Анна", operatorId: "O0451", callCount: 412, avgTalkSec: 158, reachedPct: 74, conversionPct: 29, targets: 88, revenuePerContact: 1240 },
-      { name: "Петров Борис", operatorId: "O0608", callCount: 388, avgTalkSec: 172, reachedPct: 70, conversionPct: 24, targets: 65, revenuePerContact: 980 },
-      { name: "Сидорова Наталья", operatorId: "O0729", callCount: 348, avgTalkSec: 190, reachedPct: 68, conversionPct: 21, targets: 51, revenuePerContact: 875 },
-      { name: "Соколов Виктор", operatorId: "O0834", callCount: 322, avgTalkSec: 168, reachedPct: 69, conversionPct: 27, targets: 60, revenuePerContact: 1105 },
-      { name: "Залевская Мария", operatorId: "O0922", callCount: 305, avgTalkSec: 175, reachedPct: 65, conversionPct: 19, targets: 38, revenuePerContact: 720 },
-      { name: "Белов Денис", operatorId: "O1034", callCount: 285, avgTalkSec: 185, reachedPct: 63, conversionPct: 17, targets: 32, revenuePerContact: 615 },
-      { name: "Кузнецов Евгений", operatorId: "O1207", callCount: 190, avgTalkSec: 198, reachedPct: 60, conversionPct: 14, targets: 18, revenuePerContact: 480 },
-    ],
+    operators: [],
     weeklyDynamics: [
       // 9 фактических недель + 4 прогнозных (до 30 июня)
-      { week: "Нед 1 (1–7 апр)",    attempts: 220,  reached: 130,  targets: 18 },
-      { week: "Нед 2 (8–14 апр)",   attempts: 380,  reached: 240,  targets: 38 },
-      { week: "Нед 3 (15–21 апр)",  attempts: 540,  reached: 350,  targets: 68 },
-      { week: "Нед 4 (22–28 апр)",  attempts: 620,  reached: 410,  targets: 92 },
-      { week: "Нед 5 (29 апр–5 мая)", attempts: 580,  reached: 380,  targets: 88 },
-      { week: "Нед 6 (6–12 мая)",   attempts: 700,  reached: 480,  targets: 115 },
-      { week: "Нед 7 (13–19 мая)",  attempts: 740,  reached: 510,  targets: 124 },
-      { week: "Нед 8 (20–26 мая)",  attempts: 720,  reached: 490,  targets: 118 },
-      { week: "Нед 9 (27 мая–2 июн)", attempts: 685,  reached: 470,  targets: 110 },
+      { week: "Нед 1 (1–7 апр)",    attempts: 220,  reached: 130,  targets: 4 },
+      { week: "Нед 2 (8–14 апр)",   attempts: 380,  reached: 240,  targets: 7 },
+      { week: "Нед 3 (15–21 апр)",  attempts: 540,  reached: 350,  targets: 11 },
+      { week: "Нед 4 (22–28 апр)",  attempts: 620,  reached: 410,  targets: 12 },
+      { week: "Нед 5 (29 апр–5 мая)", attempts: 580,  reached: 380,  targets: 11 },
+      { week: "Нед 6 (6–12 мая)",   attempts: 700,  reached: 480,  targets: 14 },
+      { week: "Нед 7 (13–19 мая)",  attempts: 740,  reached: 510,  targets: 15 },
+      { week: "Нед 8 (20–26 мая)",  attempts: 720,  reached: 490,  targets: 15 },
+      { week: "Нед 9 (27 мая–2 июн)", attempts: 685,  reached: 470,  targets: 14 },
       // Прогноз (с подсветкой пунктиром)
       { week: "Нед 10 (3–9 июн)",  attempts: null, reached: null, targets: null,
-        forecastAttempts: 720, forecastReached: 490, forecastTargets: 120 },
+        forecastAttempts: 720, forecastReached: 490, forecastTargets: 15 },
       { week: "Нед 11 (10–16 июн)", attempts: null, reached: null, targets: null,
-        forecastAttempts: 700, forecastReached: 475, forecastTargets: 115 },
+        forecastAttempts: 700, forecastReached: 475, forecastTargets: 14 },
       { week: "Нед 12 (17–23 июн)", attempts: null, reached: null, targets: null,
-        forecastAttempts: 720, forecastReached: 490, forecastTargets: 120 },
+        forecastAttempts: 720, forecastReached: 490, forecastTargets: 15 },
       { week: "Нед 13 (24–30 июн)", attempts: null, reached: null, targets: null,
-        forecastAttempts: 660, forecastReached: 450, forecastTargets: 105 },
+        forecastAttempts: 660, forecastReached: 450, forecastTargets: 14 },
     ],
-    campaignCompare: [
-      { metric: "База контактов",       prev: "9 800",  curr: "12 500", delta: "+27%",  tone: "up" },
-      { metric: "Дозвон",                prev: "64%",    curr: "68%",    delta: "+4 п.п.", tone: "up" },
-      { metric: "Конверсия",             prev: "19.2%",  curr: "23.4%",  delta: "+4.2 п.п.", tone: "up" },
-      { metric: "Целевых действий",      prev: "1 205",  curr: "915, прогноз 1 375", delta: "+14% к концу", tone: "up" },
-      { metric: "Стоимость лида",        prev: "980 ₽",  curr: "850 ₽",  delta: "−13%",  tone: "ok" },
-      { metric: "Соответствие скрипту",  prev: "87%",    curr: "91%",    delta: "+4 п.п.", tone: "up" },
-    ],
+    campaignCompare: [],
     forecast: [
       {
         label: "Прозвоним до 30 июня",
@@ -3145,8 +3097,8 @@ export const outboundReports: Record<string, OutboundReport> = {
       },
       {
         label: "Целевых до конца кампании",
-        value: "≈ 1 375",
-        note: "915 уже + 460 прогноз — превысим итог прошлой кампании на 14%",
+        value: "≈ 174",
+        note: "117 уже + 57 прогноз при том же темпе",
         tone: "ok",
       },
       {
@@ -3157,28 +3109,28 @@ export const outboundReports: Record<string, OutboundReport> = {
       },
       {
         label: "Стоимость лида",
-        value: "≈ 870 ₽",
-        note: "стабильно ниже прошлой кампании (980 ₽) — экономика кампании в норме",
+        value: "≈ 1 030 ₽",
+        note: "3 месяца по 60 000 ₽ на 174 целевых",
         tone: "ok",
       },
     ],
     insight:
-      "За 9 недель команда обработала 5 750 контактов базы. Конверсия 23.4% — лучший результат за 3 кампании. Лучше всего откликается тёплая база — конверсия 38%. Стоимость лида 850 ₽ — на 13% ниже прошлой кампании.",
+      "За 9 недель команда обработала 5 750 контактов базы. Конверсия 3% от разговоров — 117 целевых. Лучше откликается тёплая база: 6% против 2% у холодной. Один лид обходится в 1 026 ₽.",
     recommendations: [
       {
         title: "Утреннее окно 09:00–10:30 — лучший дозвон",
-        body: "Конверсия в этом окне +35% к среднему дню (29% vs 23%). Перераспределение 20% звонков с послеобеденного слота даст ≈ +60 целевых за оставшийся месяц. Скрипт уже готов, команда обучена.",
-        effect: "+60 целевых · выручка +90 000 ₽",
+        body: "Конверсия в этом окне 4% против 3% в среднем за день. Если перенести сюда пятую часть оставшихся звонков, до конца кампании получим примерно на 9 целевых больше.",
+        effect: "+9 целевых · выручка +13 500 ₽",
       },
       {
         title: "Обновление скрипта по возражению «дорого»",
-        body: "Возражение «дорого» составляет 27% всех отказов и сейчас отрабатывается в 38% случаев — у рыночного среднего 52%. Подготовка блока «3 преимущества vs цена» с готовыми кейсами поднимет до 50% и даст +30 целевых до конца кампании.",
-        effect: "+30 целевых · выручка +45 000 ₽",
+        body: "Возражение «дорого» составляет 27% всех отказов и сейчас отрабатывается в 38% случаев — у рыночного среднего 52%. Подготовим блок «3 преимущества против цены» с готовыми примерами и сравним результат за неделю.",
+        effect: "меньше отказов из-за цены",
       },
       {
         title: "Пополнение тёплой базы из реактивации",
-        body: "Тёплая база даёт 38% конверсии vs 8% у холодной — разница в 4.7×. Расширение тёплой базы на 500 контактов из реактивации спящих клиентов 2024–2025 даст +190 целевых при той же команде.",
-        effect: "+190 целевых · рост выручки на 21%",
+        body: "Тёплая база даёт конверсию 6%, холодная — 2%. Ещё 500 тёплых контактов из числа спящих клиентов дадут примерно 20 целевых.",
+        effect: "+20 целевых · выручка +30 000 ₽",
       },
     ],
   },
@@ -3235,7 +3187,6 @@ export type OutboundAnalytics = {
     contacts: number;
     operators: number;
     hotShare: number;
-    fteRate?: boolean; // считать затраты по ставке выделенного специалиста
   };
 };
 
@@ -3258,21 +3209,16 @@ export const outboundAnalytics: Record<string, OutboundAnalytics> = {
       {
         severity: "low",
         title: "Региональная карта дозвона: Поволжье и Урал — топ",
-        body: "В этих регионах уровень дозвона 78–82% — на 12 п.п. выше среднего по стране. Конверсия там тоже на 4 п.п. выше: целевая аудитория откликается активнее.",
-        suggestion: "Усилить долю этих регионов в следующей базе — потенциально +50 целевых действий за кампанию.",
+        body: "В этих регионах уровень дозвона 78–82% — на 12 п.п. выше среднего по кампании.",
+        suggestion: "Усилить долю этих регионов в следующей базе: больше разговоров при том же числе звонков.",
       },
       {
         severity: "ok",
-        title: "Конверсия растёт 4 кампании подряд",
-        body: "С кампании «Опрос NPS базы» показатель вырос с 18.2% до 23.4% (+5.2 п.п.). Бизнес-модель кампании работает в правильном направлении — стабильный восходящий тренд.",
+        title: "Кампания идёт по плану",
+        body: "За 9 недель обработано 5 750 контактов из 12 500, дозвон 68%. Тёплая база откликается втрое лучше холодной: 6% против 2%.",
       },
     ],
-    segmentRoi: [
-      { name: "Тёплая база",      contacts: 1250, conversionPct: 38, targets: 470, spend: 198000, revenue: 705000, roi: 256, tone: "ok" },
-      { name: "Возвраты к покупке", contacts: 950,  conversionPct: 32, targets: 304, spend: 146000, revenue: 456000, roi: 212, tone: "ok" },
-      { name: "NPS-опрос",         contacts: 800,  conversionPct: 56, targets: 448, spend: 99000,  revenue: 0,      roi: 0,   tone: "neutral" },
-      { name: "Холодная база",     contacts: 2100, conversionPct: 8,  targets: 168, spend: 311000, revenue: 252000, roi: -19, tone: "warn" },
-    ],
+    segmentRoi: [],
     objectionsTrend: [
       { name: "Уже работаем с другим", count: 258, pct: 32, resolveRate: 41, trendLabel: "+18% к прошлой кампании", trendTone: "warn" },
       { name: "Дорого",                count: 214, pct: 27, resolveRate: 38, trendLabel: "−8 п.п. отработки", trendTone: "down" },
@@ -3280,90 +3226,19 @@ export const outboundAnalytics: Record<string, OutboundAnalytics> = {
       { name: "Не интересно",          count: 94, pct: 12, resolveRate: 22, trendLabel: "падает отработка", trendTone: "down" },
       { name: "Нет полномочий",        count: 52, pct: 7,  resolveRate: 18, trendLabel: "стабильно", trendTone: "neutral" },
     ],
-    campaignTrend: [
-      {
-        metric: "conversion",
-        label: "Конверсия",
-        unit: "%",
-        values: [
-          { campaign: "Опрос NPS", value: 18.2 },
-          { campaign: "Допродажи", value: 20.5 },
-          { campaign: "Реактивация", value: 19.2 },
-          { campaign: "Текущая", value: 23.4 },
-        ],
-        trendTone: "up",
-      },
-      {
-        metric: "cpl",
-        label: "Стоимость лида",
-        unit: "₽",
-        values: [
-          { campaign: "Опрос NPS", value: 1080 },
-          { campaign: "Допродажи", value: 980 },
-          { campaign: "Реактивация", value: 980 },
-          { campaign: "Текущая", value: 850 },
-        ],
-        trendTone: "ok",
-      },
-      {
-        metric: "roi",
-        label: "ROI",
-        unit: "%",
-        values: [
-          { campaign: "Опрос NPS", value: 39 },
-          { campaign: "Допродажи", value: 53 },
-          { campaign: "Реактивация", value: 53 },
-          { campaign: "Текущая", value: 76 },
-        ],
-        trendTone: "up",
-      },
-      {
-        metric: "reach",
-        label: "Уровень дозвона",
-        unit: "%",
-        values: [
-          { campaign: "Опрос NPS", value: 60 },
-          { campaign: "Допродажи", value: 63 },
-          { campaign: "Реактивация", value: 64 },
-          { campaign: "Текущая", value: 68 },
-        ],
-        trendTone: "up",
-      },
-    ],
+    campaignTrend: [],
     benchmarks: {
       industry:
         "Средние показатели исходящих КЦ в eCommerce / B2B — открытые отраслевые исследования рынка, 2025",
       items: [
         { metric: "Уровень дозвона",     unit: "%",  you: 68,    median: 55,    top10: 75,    higherIsBetter: true,  tooltip: "Доля контактов, до которых удалось дозвониться за 3 попытки" },
-        { metric: "Конверсия",            unit: "%",  you: 23.4,  median: 14,    top10: 28,    higherIsBetter: true,  tooltip: "Доля дозвонившихся, которые сделали целевое действие" },
-        { metric: "Стоимость лида (CPL)",  unit: "₽",  you: 850,   median: 1200,  top10: 720,   higherIsBetter: false, tooltip: "Затраты на одно целевое действие" },
         { metric: "Время до результата",   unit: "сек", you: 108,  median: 160,   top10: 90,    higherIsBetter: false, tooltip: "Среднее время разговора до целевого действия" },
       ],
     },
-    bestOperatorsInsight: [
-      {
-        operator: "Иванова Анна",
-        conversionPct: 29,
-        bullets: [
-          "Использует 3 типовые формулировки преимуществ — другие операторы 1–2",
-          "Закрывает на «второй встрече» в 41% против среднего 19%",
-          "Отрабатывает возражение «дорого» в 58% случаев vs среднее 38%",
-          "В её диалогах клиент формулирует возражение позже на 28 сек",
-        ],
-      },
-      {
-        operator: "Соколов Виктор",
-        conversionPct: 27,
-        bullets: [
-          "92% диалогов с активным слушанием (пересказывает клиента)",
-          "Использует кейсы из похожего бизнеса клиента в 71% разговоров",
-          "Длительность презентации в среднем на 22 сек короче — выходит на возражения раньше",
-        ],
-      },
-    ],
+    bestOperatorsInsight: [],
     whatIfBase: {
       contacts: 12500,
-      operators: 4,
+      operators: 3,
       hotShare: 25,
     },
   },
@@ -5854,12 +5729,9 @@ outboundAnalytics["outbound-fte"] = {
   ],
   benchmarks: {
     ...outboundAnalytics["outbound-q2"].benchmarks,
-    // конверсию и стоимость лида с отраслью не сравниваем: медиана — по тёплым базам
-    items: outboundAnalytics["outbound-q2"].benchmarks.items
-      .filter((b) => b.metric !== "Конверсия" && !b.metric.startsWith("Стоимость лида"))
-      .map((b) => (b.metric === "Уровень дозвона" ? { ...b, you: 65, tooltip: "Доля контактов, до которых удалось дозвониться" } : b)),
+    items: outboundAnalytics["outbound-q2"].benchmarks.items.map((b) => (b.metric === "Уровень дозвона" ? { ...b, you: 65, tooltip: "Доля контактов, до которых удалось дозвониться" } : b)),
   },
-  whatIfBase: { contacts: 4500, operators: 1, hotShare: 25, fteRate: true },
+  whatIfBase: { contacts: 4500, operators: 1, hotShare: 25 },
 };
 
 // ── Нейроассистент на исходящие звонки ──
@@ -5878,11 +5750,11 @@ outboundReports["outbound-ai"] = {
     pacePerDay: 850,
     onTrack: true,
     statusNote: "успеваем в срок — при текущем темпе оставшиеся 5 700 контактов пройдём за 7 дней",
-    leads: 1830,
-    costPerLead: 108,
+    leads: 275, // 3% от 9 150 разговоров
+    costPerLead: 719,
     spend: 197640,
     spendNote: "14 640 минут по 13,5 ₽",
-    roi: campaignRoi(1830, 197640),
+    roi: campaignRoi(275, 197640),
     demoWindow: { pastDays: 21, futureDays: 7, weeks: 4 },
   },
   funnel: {
@@ -5895,8 +5767,8 @@ outboundReports["outbound-ai"] = {
     notReachedPct: 36,
     inProgress: 2400,
     reachedByAttempt: { first: 5600, second: 2300, third: 1250 },
-    targets: 1830,
-    conversionPct: 20.0,
+    targets: 275,
+    conversionPct: 3,
   },
   quality: {
     avgTalkTime: "1 мин 36 сек",
@@ -5905,48 +5777,48 @@ outboundReports["outbound-ai"] = {
     objectionRate: 60,
   },
   ai: {
-    closedByAiPct: 93,
-    transferred: 660,
-    transferredPct: 7,
+    closedByAiPct: 99,
+    transferred: 99,
+    transferredPct: 1,
     parallelLines: 30,
     understoodPct: 96,
     callbacksScheduled: 640,
     talkMinutes: 14640,
     ratePerMinute: 13.5,
     totalCost: 197640,
-    operatorCostPerLead: 850,
-    operatorsEquivalent: 13,
+    operatorCostPerLead: 1026,
+    operatorsEquivalent: 4,
   },
   outcomes: [
-    { name: "Согласие — промокод отправлен в SMS", count: 1170, pct: 12.8, tone: "target" },
-    { name: "Передан менеджеру — готов к заказу", count: 660, pct: 7.2, tone: "target" },
+    { name: "Согласие — промокод отправлен в SMS", count: 176, pct: 1.9, tone: "target" },
+    { name: "Передан менеджеру — готов к заказу", count: 99, pct: 1.1, tone: "target" },
     { name: "Попросил перезвонить — звонок назначен", count: 640, pct: 7.0, tone: "warm" },
-    { name: "Отказ", count: 5480, pct: 59.9, tone: "refuse" },
+    { name: "Отказ", count: 7035, pct: 76.9, tone: "refuse" },
     { name: "Попросил не звонить — исключён из базы", count: 780, pct: 8.5, tone: "neutral" },
     { name: "Номер сменил владельца", count: 420, pct: 4.6, tone: "neutral" },
   ],
   leadsDestinations: [
-    { name: "Промокод в SMS", count: 1170, pct: 64 },
-    { name: "Менеджеру в Bitrix24", count: 660, pct: 36 },
+    { name: "Промокод в SMS", count: 176, pct: 64 },
+    { name: "Менеджеру в Bitrix24", count: 99, pct: 36 },
   ],
   scriptStages: [
     { name: "1. Приветствие и проверка, что говорим с нужным человеком", count: 8730, pct: 95 },
     { name: "2. Напоминание о прошлых покупках", count: 7480, pct: 82 },
     { name: "3. Персональное предложение", count: 6310, pct: 69 },
     { name: "4. Ответ на возражения", count: 5480, pct: 60 },
-    { name: "5. Согласие и следующий шаг", count: 1830, pct: 20 },
+    { name: "5. Согласие и следующий шаг", count: 275, pct: 3 },
   ],
   objections: [
-    { name: "Уже покупаю в другом месте", count: 1640, pct: 30, resolveRate: 18 },
-    { name: "Не интересно", count: 1480, pct: 27, resolveRate: 9 },
-    { name: "Дорого", count: 1100, pct: 20, resolveRate: 31 },
-    { name: "Нет времени говорить", count: 820, pct: 15, resolveRate: 44 },
-    { name: "Прочее", count: 440, pct: 8, resolveRate: 0 },
+    { name: "Уже покупаю в другом месте", count: 2111, pct: 30, resolveRate: 18 },
+    { name: "Не интересно", count: 1899, pct: 27, resolveRate: 9 },
+    { name: "Дорого", count: 1407, pct: 20, resolveRate: 31 },
+    { name: "Нет времени говорить", count: 1055, pct: 15, resolveRate: 44 },
+    { name: "Прочее", count: 563, pct: 8, resolveRate: 0 },
   ],
   baseSegments: [
-    { name: "Без заказа 3–6 месяцев", contacts: 6200, conversionPct: 27, targets: 1080, costPerLead: 82, tone: "ok" },
-    { name: "Без заказа 6–12 месяцев", contacts: 5100, conversionPct: 17, targets: 560, costPerLead: 125, tone: "ok" },
-    { name: "Без заказа больше года", contacts: 3000, conversionPct: 9, targets: 190, costPerLead: 236, tone: "warn" },
+    { name: "Без заказа 3–6 месяцев", contacts: 6200, conversionPct: 4, targets: 159, costPerLead: 539, tone: "ok" },
+    { name: "Без заказа 6–12 месяцев", contacts: 5100, conversionPct: 2.7, targets: 88, costPerLead: 801, tone: "ok" },
+    { name: "Без заказа больше года", contacts: 3000, conversionPct: 1.5, targets: 28, costPerLead: 1481, tone: "warn" },
   ],
   heatmap: {
     days: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
@@ -5963,41 +5835,41 @@ outboundReports["outbound-ai"] = {
   },
   operators: [],
   weeklyDynamics: [
-    { week: "Нед 1", attempts: 8400, reached: 2750, targets: 520 },
-    { week: "Нед 2", attempts: 9600, reached: 3150, targets: 640 },
-    { week: "Нед 3", attempts: 9900, reached: 3250, targets: 670,
-      forecastAttempts: 9900, forecastReached: 3250, forecastTargets: 670 },
+    { week: "Нед 1", attempts: 8400, reached: 2750, targets: 82 },
+    { week: "Нед 2", attempts: 9600, reached: 3150, targets: 95 },
+    { week: "Нед 3", attempts: 9900, reached: 3250, targets: 98,
+      forecastAttempts: 9900, forecastReached: 3250, forecastTargets: 98 },
     { week: "Нед 4", attempts: null, reached: null, targets: null,
-      forecastAttempts: 9700, forecastReached: 3150, forecastTargets: 650 },
+      forecastAttempts: 9700, forecastReached: 3150, forecastTargets: 95 },
   ],
   campaignCompare: [
     { metric: "Контактов в день", prev: "260", curr: "850", delta: "×3,3", tone: "up" },
     { metric: "Дозвон", prev: "68%", curr: "64%", delta: "−4 п.п.", tone: "warn" },
-    { metric: "Конверсия", prev: "23,4%", curr: "20,0%", delta: "−3,4 п.п.", tone: "warn" },
-    { metric: "Стоимость целевого действия", prev: "850 ₽", curr: "108 ₽", delta: "в 7,9 раза дешевле", tone: "ok" },
+    { metric: "Конверсия", prev: "3%", curr: "3%", delta: "на том же уровне", tone: "neutral" },
+    { metric: "Стоимость целевого действия", prev: "1 026 ₽", curr: "719 ₽", delta: "на 30% дешевле", tone: "ok" },
   ],
   forecast: [
     { label: "Пройдём всю базу", value: "за 7 дней", note: "оставшиеся 5 700 контактов при темпе 850 в день", tone: "ok" },
-    { label: "Согласий до конца кампании", value: "≈ 2 480", note: "1 830 уже + около 650 за последнюю неделю", tone: "ok" },
+    { label: "Согласий до конца кампании", value: "≈ 370", note: "275 уже + около 95 за последнюю неделю", tone: "ok" },
     { label: "Стоимость кампании", value: "≈ 266 000 ₽", note: "по факту минут разговора, ставка 13,5 ₽/мин", tone: "neutral" },
   ],
   insight:
-    "За 3 недели нейроассистент обработал 14 300 контактов из 20 000 — по 850 в день, столько же сделала бы команда из 13 операторов. Дозвон 64%, на предложение согласились 1 830 клиентов. Одно согласие обходится в 108 ₽ — в 7,9 раза дешевле, чем в операторской кампании (850 ₽). 93% разговоров нейроассистент довёл до конца сам, 660 готовых к заказу клиентов передал вашим менеджерам.",
+    "За 3 недели нейроассистент обработал 14 300 контактов из 20 000 — по 850 в день, столько же сделала бы команда из 4 операторов. Дозвон 64%, на предложение согласились 275 клиентов — 3% от разговоров. Одно согласие обходится в 719 ₽ — на 30% дешевле, чем в операторской кампании (1 026 ₽). 99% разговоров нейроассистент довёл до конца сам, 99 готовых к заказу клиентов передал вашим менеджерам.",
   recommendations: [
     {
       title: "Звонить чаще в 18:00–21:00",
-      body: "Вечером дозвон 70–74% против 58–64% в первой половине дня: спящие клиенты днём на работе. Если перенести треть звонков на вечер, за последнюю неделю получим примерно на 120 согласий больше — без дополнительных затрат.",
-      effect: "+120 согласий",
+      body: "Вечером дозвон 70–74% против 58–64% в первой половине дня: спящие клиенты днём на работе. Если перенести треть звонков на вечер, за последнюю неделю получим примерно на 200 разговоров больше при том же числе звонков.",
+      effect: "+200 разговоров",
     },
     {
       title: "Новый ответ на «уже покупаю в другом месте»",
       body: "Это самая частая причина отказа — 30% всех отказов. Если добавить в сценарий двойные баллы на первый заказ после перерыва, по опыту похожих кампаний часть таких клиентов согласится. Сценарий обновим за 1 день.",
-      effect: "+200 согласий",
+      effect: "меньше отказов по главной причине",
     },
     {
       title: "Отдельное предложение для тех, кто не заказывал больше года",
-      body: "Здесь конверсия 9% и согласие стоит 236 ₽ — в 2,9 раза дороже, чем у клиентов с перерывом 3–6 месяцев. Им лучше подходит скидка на возвращение, а не напоминание о прошлых покупках.",
-      effect: "цена согласия ниже на 40%",
+      body: "Здесь конверсия 1,5% и согласие стоит 1 481 ₽ — в 2,7 раза дороже, чем у клиентов с перерывом 3–6 месяцев. Им лучше подходит скидка на возвращение, а не напоминание о прошлых покупках.",
+      effect: "ниже цена согласия",
     },
   ],
 };

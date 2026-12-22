@@ -285,7 +285,6 @@ export function OutboundAnalyticsTab({ serviceId }: { serviceId: string }) {
         baseContacts={a.whatIfBase.contacts}
         baseOperators={a.whatIfBase.operators}
         baseHotShare={a.whatIfBase.hotShare}
-        fteRate={a.whatIfBase.fteRate ?? false}
         currentRoi={outboundReports[serviceId]?.campaign.roi ?? 0}
       />
     </div>
@@ -295,25 +294,22 @@ export function OutboundAnalyticsTab({ serviceId }: { serviceId: string }) {
 // ───────────── What-if симулятор (исход) ─────────────
 
 const BASE_RATES = {
-  reachedPct: 68,            // дозвон
-  hotConversion: 38,         // конверсия тёплой
-  coldConversion: 8,         // конверсия холодной
+  reachedPct: 65,            // дозвон
+  hotConversion: 6,         // конверсия тёплой
+  coldConversion: 2,         // конверсия холодной
   revenuePerTarget: REVENUE_PER_TARGET, // ₽ выручки с одного целевого
-  costPerOperator: 95000,    // ₽/мес на оператора
-  contactPerOperatorMax: 4500, // макс контактов на оператора в месяц
+  contactPerOperatorMax: 226 * 21, // контактов в день × рабочих дней в месяце
 };
 
 function WhatIfSimulatorOutbound({
   baseContacts,
   baseOperators,
   baseHotShare,
-  fteRate,
   currentRoi,
 }: {
   baseContacts: number;
   baseOperators: number;
   baseHotShare: number;
-  fteRate: boolean;
   currentRoi: number;
 }) {
   const [contacts, setContacts] = React.useState(baseContacts);
@@ -326,11 +322,8 @@ function WhatIfSimulatorOutbound({
     hotShare === baseHotShare;
 
   // Расчёт прогноза
-  // Выделенный специалист: 226 контактов в день × 21 рабочий день, дозвон 65%
-  const reachedPct = fteRate ? 65 : BASE_RATES.reachedPct;
-  const hotConversion = fteRate ? 6 : BASE_RATES.hotConversion;
-  const coldConversion = fteRate ? 2 : BASE_RATES.coldConversion;
-  const capacity = operators * (fteRate ? 226 * 21 : BASE_RATES.contactPerOperatorMax);
+  const { reachedPct, hotConversion, coldConversion } = BASE_RATES;
+  const capacity = operators * BASE_RATES.contactPerOperatorMax;
   const actualContacts = Math.min(contacts, capacity);
   const overCapacity = contacts > capacity;
   const reached = Math.round(actualContacts * (reachedPct / 100));
@@ -342,7 +335,7 @@ function WhatIfSimulatorOutbound({
     (coldContacts * reachedPct * coldConversion) / 10000;
   const targets = Math.round(hotTargets + coldTargets);
   const conversion = reached > 0 ? (targets / reached) * 100 : 0;
-  const spend = fteRate ? fteMonthlyCost(operators) : operators * BASE_RATES.costPerOperator;
+  const spend = fteMonthlyCost(operators);
   const revenue = targets * BASE_RATES.revenuePerTarget;
   const cpl = targets > 0 ? Math.round(spend / targets) : 0;
   const roi = spend > 0 ? Math.round(((revenue - spend) / spend) * 100) : 0;

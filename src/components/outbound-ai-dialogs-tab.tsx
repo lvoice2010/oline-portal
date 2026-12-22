@@ -211,7 +211,7 @@ function periodTotals(period: Period) {
   const fact = r.weeklyDynamics.filter((w) => w.reached !== null);
   const lastWeek = fact[fact.length - 1];
   const reached = period === "week" ? lastWeek.reached! : 460;
-  const consents = period === "week" ? lastWeek.targets! : 92;
+  const consents = period === "week" ? lastWeek.targets! : 14;
   return {
     reached,
     consents,
